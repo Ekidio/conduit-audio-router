@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>local.sysau.SysAU</string>
+    <string>hu.ekidio.SysAU</string>
     <key>CFBundleName</key>
     <string>SysAU</string>
     <key>CFBundleDisplayName</key>

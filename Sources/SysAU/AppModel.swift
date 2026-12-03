@@ -897,7 +897,7 @@ final class AppModel: ObservableObject {
         }
 
         var groups: [String: (name: String, icon: NSImage?, ids: [AudioObjectID], playing: Bool)] = [:]
-        let ownBundle = Bundle.main.bundleIdentifier ?? "local.sysau.SysAU"
+        let ownBundle = Bundle.main.bundleIdentifier ?? "hu.ekidio.SysAU"
         for p in procs where p.bundleID != ownBundle {
             let owner = ownerApp(p)
             let key = owner?.bundleIdentifier ?? (p.bundleID.isEmpty ? "pid.\(p.pid)" : p.bundleID)

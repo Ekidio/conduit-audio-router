@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let logger = Logger(subsystem: "local.sysau.SysAU", category: "app")
+private let logger = Logger(subsystem: "hu.ekidio.SysAU", category: "app")
 private let logURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/SysAU.log")
 private let logQueue = DispatchQueue(label: "sysau.log")
 

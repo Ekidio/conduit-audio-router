@@ -350,7 +350,7 @@ final class SystemAudioTap {
         }
         let description: [String: Any] = [
             kAudioAggregateDeviceNameKey: "SysAU",
-            kAudioAggregateDeviceUIDKey: "local.sysau.aggregate.\(UUID().uuidString)",
+            kAudioAggregateDeviceUIDKey: "hu.ekidio.sysau.aggregate.\(UUID().uuidString)",
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,

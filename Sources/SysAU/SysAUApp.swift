@@ -4,6 +4,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor lazy var model = AppModel()
     private var atLogin = false
 
+    override init() {
+        Self.migrateSettings()
+        super.init()
+    }
+
+    /// Az app azonosítója „local.sysau.SysAU” → „hu.ekidio.SysAU” lett: a régi beállítások egyszeri átvétele
+    /// (a modell létrehozása előtt, mert az már induláskor olvassa a beállításokat).
+    private static func migrateSettings() {
+        let old = "local.sysau.SysAU"
+        let d = UserDefaults.standard
+        guard let me = Bundle.main.bundleIdentifier, me != old, !d.bool(forKey: "migratedFromLocal") else { return }
+        if (d.persistentDomain(forName: me) ?? [:]).isEmpty, let prev = d.persistentDomain(forName: old), !prev.isEmpty {
+            d.setPersistentDomain(prev, forName: me)
+            dlog("Beállítások átvéve: \(old) → \(me) (\(prev.count) kulcs)")
+        }
+        d.set(true, forKey: "migratedFromLocal")
+    }
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         atLogin = LoginItem.launchedAtLogin
     }
