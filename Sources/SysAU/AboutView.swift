@@ -63,13 +63,32 @@ struct AboutView: View {
 
 /// Opens the About window (from the app menu, the header and the menu bar panel)
 struct AboutCommand: Commands {
+    @ObservedObject var model: AppModel
     @Environment(\.openWindow) private var openWindow
     var body: some Commands {
+        CommandMenu("Presets") {
+            if model.presets.isEmpty { Text("No saved presets yet") }
+            ForEach(Array(model.presets.enumerated()), id: \.element.id) { i, p in
+                let b = Button(p.name) { model.loadPreset(p) }
+                if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command) } else { b }
+            }
+        }
         CommandGroup(replacing: .appInfo) {
             Button("About SysAU") {
                 openWindow(id: "about")
                 NSApp.activate(ignoringOtherApps: true)
             }
+            Divider()
+            LoginItemToggle()
         }
+    }
+}
+
+/// „Launch at Login” kapcsoló (az app menüjében és a menüsoros panelen)
+struct LoginItemToggle: View {
+    @ObservedObject private var item = LoginItem.shared
+    var body: some View {
+        Toggle("Launch at Login (menu bar only)", isOn: Binding(get: { item.enabled }, set: { item.set($0) }))
+            .onAppear { item.refresh() }
     }
 }

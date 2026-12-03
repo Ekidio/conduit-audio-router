@@ -1,5 +1,5 @@
-import AVFoundation
 import Combine
+import AVFoundation
 import CoreAudio
 import SwiftUI
 
@@ -313,6 +313,7 @@ final class AppModel: ObservableObject {
         tappedProcessIDs = groups.map(\.processIDs)
         do {
             runningOutputs = outs
+            restoreDelayProfile()
             try tap.start(appGroups: tappedProcessIDs, outputs: outs, core: core) { sr in
                 try rebuildEngines(sr)
             }
@@ -420,7 +421,25 @@ final class AppModel: ObservableObject {
 
     func setDelay(_ uid: String, ms: Double) {
         trims[uid, default: OutputTrim()].delayMs = min(max(ms, 0), maxDelayMs)
-        applyOutputTrims(); saveSettings()
+        applyOutputTrims(); storeDelayProfile(); saveSettings()
+    }
+
+    // A késés relatív (melyik eszköz mihez képest), ezért kimenet-kombinációnként is megjegyezzük:
+    // ha ugyanez a kombináció újra összeáll (pl. a BT újracsatlakozik), a hozzá tartozó késések jönnek vissza.
+    private var delayProfiles: [String: [String: Double]] =
+        UserDefaults.standard.dictionary(forKey: "delayProfiles") as? [String: [String: Double]] ?? [:]
+
+    private var outputSetKey: String { runningOutputs.map(\.uid).sorted().joined(separator: "|") }
+
+    private func storeDelayProfile() {
+        guard runningOutputs.count > 1 else { return }
+        delayProfiles[outputSetKey] = Dictionary(uniqueKeysWithValues: runningOutputs.map { ($0.uid, trim($0.uid).delayMs) })
+        defaults.set(delayProfiles, forKey: "delayProfiles")
+    }
+
+    private func restoreDelayProfile() {
+        guard runningOutputs.count > 1, let p = delayProfiles[outputSetKey] else { return }
+        for (uid, ms) in p { trims[uid, default: OutputTrim()].delayMs = ms }
     }
 
     func setLevel(_ uid: String, _ v: Double) {
@@ -452,7 +471,7 @@ final class AppModel: ObservableObject {
                 for (d, dev) in runningOutputs.enumerated() {
                     trims[dev.uid, default: OutputTrim()].delayMs = ((slowest - lat[d]) * 10).rounded() / 10
                 }
-                applyOutputTrims(); saveSettings()
+                applyOutputTrims(); storeDelayProfile(); saveSettings()
                 let desc = zip(runningOutputs, lat).map { "\($0.name): \(Int(($1 - (lat.min() ?? 0)).rounded())) ms" }
                 dlog("Mért szinkron: " + desc.joined(separator: ", "))
                 syncMessage = "Done. Relative delay – " + desc.joined(separator: ", ")
@@ -785,13 +804,67 @@ final class AppModel: ObservableObject {
         return now + knownDevices.keys.filter { !now.contains($0) }.sorted()
     }
 
+    /// A user által adott eszköznevek (UID → név)
+    @Published private(set) var deviceAliases: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "deviceAliases") as? [String: String] ?? [:]
+    /// Az ismert eszközök ikonja (a nem csatlakoztatottakhoz is)
+    @Published private(set) var knownSymbols: [String: String] =
+        UserDefaults.standard.dictionary(forKey: "knownSymbols") as? [String: String] ?? [:]
+    /// Átnevezés alatt álló eszköz (a fő ablak kérdezi meg az új nevet)
+    @Published var renamingUID: String?
+
+    /// Egy eszköz megjelenített neve: a user által adott, különben a rendszerbeli
+    func displayName(_ uid: String) -> String {
+        if let a = deviceAliases[uid] { return a }
+        if let d = devices.first(where: { $0.uid == uid }) { return d.name }
+        if let n = knownDevices[uid], n != uid { return n }
+        if let mac = Self.bluetoothAddress(uid) { return "Bluetooth " + mac.suffix(5) }
+        return "Unknown device"
+    }
+
+    /// A Bluetooth-eszközök UID-je a MAC-címükkel kezdődik („C4-30-18-98-C1-9E:output”)
+    static func bluetoothAddress(_ uid: String) -> String? {
+        let head = String(uid.prefix(17))
+        return head.range(of: #"^([0-9A-F]{2}-){5}[0-9A-F]{2}$"#, options: .regularExpression) != nil ? head : nil
+    }
+
+    func originalName(_ uid: String) -> String { knownDevices[uid] ?? uid }
+
+    func renameDevice(_ uid: String, to name: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if n.isEmpty || n == knownDevices[uid] { deviceAliases[uid] = nil } else { deviceAliases[uid] = n }
+        defaults.set(deviceAliases, forKey: "deviceAliases")
+        refreshDevices()
+    }
+
+    /// Emlékezetben lévő (nem csatlakoztatott) eszközök
+    var ghostDevices: [(uid: String, name: String, symbol: String)] {
+        knownDevices.keys.filter { uid in !devices.contains { $0.uid == uid } }.sorted()
+            .map { ($0, displayName($0), knownSymbols[$0] ?? (Self.bluetoothAddress($0) != nil ? "headphones" : "hifispeaker")) }
+    }
+
+    /// Egy emlékezetben lévő eszköz elfelejtése (a bekötések megmaradnak az appokban, de nem látszanak)
+    func forgetDevice(_ uid: String) {
+        guard !devices.contains(where: { $0.uid == uid }) else { return }
+        knownDevices[uid] = nil
+        defaults.set(knownDevices, forKey: "knownDevices")
+    }
+
     func refreshDevices() {
-        devices = OutputDevice.all()
-        var known = knownDevices
-        for d in devices { known[d.uid] = d.name }
+        let raw = OutputDevice.all()
+        var known = knownDevices, symbols = knownSymbols
+        for d in raw { known[d.uid] = d.name; symbols[d.uid] = d.symbol }
         if known != knownDevices {
             knownDevices = known
             defaults.set(known, forKey: "knownDevices")
+        }
+        if symbols != knownSymbols {
+            knownSymbols = symbols
+            defaults.set(symbols, forKey: "knownSymbols")
+        }
+        devices = raw.map { d in
+            guard let alias = deviceAliases[d.uid] else { return d }
+            return OutputDevice(id: d.id, uid: d.uid, name: alias, transport: d.transport)
         }
         // minden eszköznek legyen AU lánca (kimenet-sáv)
         for d in devices where store[MixerStrip.outputPrefix + d.uid] == nil {
@@ -898,7 +971,7 @@ final class AppModel: ObservableObject {
 
     private func startLive() {
         liveTimer?.invalidate()
-        liveTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+        liveTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 24, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tickLive() }
         }
     }
@@ -912,11 +985,29 @@ final class AppModel: ObservableObject {
         live.outputLevels = [:]
     }
 
+    /// Látszik-e a fő ablak: ha nem, a szintmérők nem frissítik a felületet (nem fogyaszt CPU-t)
+    var mainWindowVisible = true {
+        didSet {
+            guard mainWindowVisible != oldValue, !mainWindowVisible else { return }
+            live.left = 0; live.right = 0; live.stripLevels = [:]; live.outputLevels = [:]
+        }
+    }
+
     private func tickLive() {
+        guard mainWindowVisible else {
+            core.peakL = 0; core.peakR = 0
+            for t in 0..<RenderCore.maxTaps { core.tapPeaks[t] = 0 }
+            for d in 0..<runningOutputs.count { core.outPeaks[d] = 0 }
+            return
+        }
+        // a lecsengő értékek egy küszöb alatt nullák, és csak változáskor frissítünk –
+        // így csendben a felület nem rajzol újra feleslegesen
+        func decay(_ p: Float, _ old: Float) -> Float { let v = max(p, old * 0.82); return v < 0.0002 ? 0 : v }
         let l = core.peakL, r = core.peakR
         core.peakL = 0; core.peakR = 0
-        live.left = max(l, live.left * 0.82)
-        live.right = max(r, live.right * 0.82)
+        let nl = decay(l, live.left), nr = decay(r, live.right)
+        if nl != live.left { live.left = nl }
+        if nr != live.right { live.right = nr }
 
         var levels: [String: Float] = [:]
         let keys = [MixerStrip.systemKey] + tappedKeys
@@ -924,17 +1015,17 @@ final class AppModel: ObservableObject {
             let p = core.tapPeaks[t]
             core.tapPeaks[t] = 0
             let g = store[key].map { effectiveGain($0) } ?? 1
-            levels[key] = max(p * g, (live.stripLevels[key] ?? 0) * 0.82)
+            levels[key] = decay(p * g, live.stripLevels[key] ?? 0)
         }
-        live.stripLevels = levels
+        if levels != live.stripLevels { live.stripLevels = levels }
 
         var outLevels: [String: Float] = [:]
         for (d, dev) in runningOutputs.enumerated() {
             let p = core.outPeaks[d]
             core.outPeaks[d] = 0
-            outLevels[dev.uid] = max(p, (live.outputLevels[dev.uid] ?? 0) * 0.82)
+            outLevels[dev.uid] = decay(p, live.outputLevels[dev.uid] ?? 0)
         }
-        live.outputLevels = outLevels
+        if outLevels != live.outputLevels { live.outputLevels = outLevels }
     }
 
     // MARK: - Mentés

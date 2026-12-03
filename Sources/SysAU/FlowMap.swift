@@ -42,7 +42,8 @@ private struct FlowLayout {
     var deviceRadius: CGFloat = 24
 
     init(size: CGSize, appKeys: [String], deviceUIDs: [String]) {
-        let w = size.width, h = size.height
+        // alul hely marad a súgósornak
+        let w = size.width, h = size.height - 22
         appSize.width = min(200, max(140, w * 0.36))
         let aStep = appKeys.isEmpty ? 0 : min(46, h / CGFloat(appKeys.count))
         appSize.height = min(30, max(20, aStep - 6))
@@ -50,9 +51,9 @@ private struct FlowLayout {
         for (i, k) in appKeys.enumerated() {
             apps[k] = CGPoint(x: appSize.width / 2 + 12, y: aTop + CGFloat(i) * aStep)
         }
-        let dStep = deviceUIDs.isEmpty ? 0 : min(104, h / CGFloat(deviceUIDs.count))
-        deviceRadius = min(24, max(15, (dStep - 40) / 2))
-        let dTop = (h - dStep * CGFloat(deviceUIDs.count)) / 2 + dStep / 2 - 8
+        let dStep = deviceUIDs.isEmpty ? 0 : min(104, (h - 14) / CGFloat(deviceUIDs.count))
+        deviceRadius = min(24, max(13, (dStep - 40) / 2))
+        let dTop = (h + 14 - dStep * CGFloat(deviceUIDs.count)) / 2 + dStep / 2 - 8
         for (i, u) in deviceUIDs.enumerated() {
             devices[u] = CGPoint(x: w - 72, y: dTop + CGFloat(i) * dStep)
         }
@@ -87,10 +88,14 @@ struct FlowMap: View {
     @State private var dragKey: String?
     @State private var dragPoint: CGPoint = .zero
 
-    /// Elöl a fő, utána a többi aktív, végül a kikapcsolt eszközök
-    private var devices: [OutputDevice] {
+    @State private var visible = true
+
+    /// Elöl a fő, utána a többi aktív, majd a kikapcsolt, végül az emlékezetben lévő (nem csatlakoztatott) eszközök
+    private var devices: [FlowDevice] {
         let active = model.activeOutputs
-        return active + model.devices.filter { d in !active.contains { $0.uid == d.uid } }
+        let present = active + model.devices.filter { d in !active.contains { $0.uid == d.uid } }
+        return present.map { FlowDevice(uid: $0.uid, name: $0.name, symbol: $0.symbol, device: $0) }
+            + model.ghostDevices.map { FlowDevice(uid: $0.uid, name: $0.name, symbol: $0.symbol, device: nil) }
     }
 
     var body: some View {
@@ -102,7 +107,7 @@ struct FlowMap: View {
             ZStack {
                 FlowLinks(live: model.live, links: links(layout, colors),
                           drag: dragLine(layout), dragColor: dragKey.flatMap { colors[$0] } ?? Studio.text,
-                          dropTarget: target.flatMap { layout.devices[$0] })
+                          dropTarget: target.flatMap { layout.devices[$0] }, visible: visible)
                 ForEach(model.strips) { s in
                     if let p = layout.apps[s.key] {
                         AppNode(strip: s, model: model, size: layout.appSize, routedName: routedName(s),
@@ -120,6 +125,7 @@ struct FlowMap: View {
             }
             .coordinateSpace(name: "flow")
         }
+        .background(WindowVisibilityReader(visible: $visible))
         .studioRecess()
         .overlay(alignment: .bottomLeading) {
             Text(dragKey == nil ? "Drag an app onto a device: plays only there · SHIFT + drag: add another output · drop on empty space: everywhere" :
@@ -190,7 +196,7 @@ struct FlowMap: View {
     private func routedName(_ s: MixerStrip) -> String? {
         guard !s.outputs.isEmpty else { return nil }
         if s.isNoOutput { return "No output" }
-        return s.outputs.map { uid in model.devices.first { $0.uid == uid }?.name ?? "?" }.joined(separator: " + ")
+        return s.outputs.map { model.displayName($0) }.joined(separator: " + ")
     }
 }
 
@@ -210,9 +216,17 @@ private struct FlowLinks: View {
     let drag: (CGPoint, CGPoint)?
     let dragColor: Color
     let dropTarget: CGPoint?
+    let visible: Bool
+
+    /// Csak akkor animál, ha látszik az ablak és szól valami (vagy épp húzás van) – különben áll, nem fogyaszt
+    private var paused: Bool {
+        guard visible else { return true }
+        if drag != nil || dropTarget != nil { return false }
+        return !links.contains { $0.active && (live.stripLevels[$0.key] ?? 0) > 0.0004 }
+    }
 
     var body: some View {
-        TimelineView(.animation) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, _ in
                 for l in links {
@@ -227,9 +241,9 @@ private struct FlowLinks: View {
                     ctx.stroke(path, with: .color(l.color.opacity(0.22 + 0.2 * level)), lineWidth: 2)
                     // áramló hang: csak ha szól valami
                     if level > 0.02 {
-                        var glow = ctx
-                        glow.addFilter(.shadow(color: l.color.opacity(0.9), radius: 3))
-                        glow.stroke(path, with: .color(l.color.opacity(0.45 + 0.55 * level)),
+                        ctx.stroke(path, with: .color(l.color.opacity(0.18 * level)),
+                                   style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        ctx.stroke(path, with: .color(l.color.opacity(0.45 + 0.55 * level)),
                                     style: StrokeStyle(lineWidth: 2.6 + 1.4 * level, lineCap: .round,
                                                        dash: [2, 9], dashPhase: CGFloat(-t * 34)))
                     }
@@ -277,6 +291,9 @@ private struct AppNode: View {
                 .foregroundStyle(strip.muted ? Studio.textSoft : Studio.text)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
+            Text(Fmt.pct(Double(MixerStrip.gain(strip.fader))))
+                .font(DS.mono(8.5, bold: true)).monospacedDigit()
+                .foregroundStyle(strip.fader == MixerStrip.unityFader ? Studio.textSoft.opacity(0.6) : Studio.text.opacity(0.85))
             if strip.isNoOutput {
                 Image(systemName: "nosign").font(.system(size: 9, weight: .bold)).foregroundStyle(Studio.textSoft)
             } else if routedName != nil {
@@ -296,16 +313,22 @@ private struct AppNode: View {
         .padding(.leading, 6).padding(.trailing, 8)
         .frame(width: size.width, height: size.height)
         .background(RoundedRectangle(cornerRadius: 7).fill(Studio.panelTop))
+        .overlay(alignment: .bottom) {
+            AppNodeLevel(live: model.live, key: strip.key, fader: CGFloat(strip.fader), color: color)
+                .padding(.horizontal, 7).padding(.bottom, 2)
+        }
         .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(border, lineWidth: 1))
         .opacity(strip.muted ? 0.75 : 1)
         .contentShape(Rectangle())
+        .onScrollWheel { dy in model.setFader(strip, strip.fader + Float(dy / 400)) }
+        .onTapGesture(count: 2) { model.setFader(strip, MixerStrip.unityFader) }
         .contextMenu {
             Button(strip.muted ? "Unmute" : "Mute") { model.toggleMute(strip) }
             Divider()
             AppOutputMenuItems(strip: strip, model: model)
         }
         .help((strip.isNoOutput ? "No output: plays on no device" : routedName.map { "Plays only on: \($0)" } ?? "Plays on all active outputs") +
-              " · drag onto a device (SHIFT: add another), or onto empty space (everywhere)")
+              " · scroll: volume · double-click: 100% · drag onto a device (SHIFT: add another), or onto empty space (everywhere)")
     }
 
     private var border: Color {
@@ -326,13 +349,55 @@ private struct AppNode: View {
     }
 }
 
+/// Egy eszköz a térképen: csatlakoztatott (device != nil) vagy csak emlékezetben lévő
+struct FlowDevice: Identifiable {
+    let uid: String
+    let name: String
+    let symbol: String
+    let device: OutputDevice?
+    var id: String { uid }
+}
+
 private struct DeviceNode: View {
-    let device: OutputDevice
+    let device: FlowDevice
     @ObservedObject var model: AppModel
     let radius: CGFloat
     let highlighted: Bool
 
     var body: some View {
+        if let d = device.device { present(d) } else { ghost }
+    }
+
+    /// Nem csatlakoztatott, emlékezetben lévő eszköz: szaggatott körvonal
+    private var ghost: some View {
+        ZStack {
+            Circle().fill(Studio.recess)
+            Circle().strokeBorder(highlighted ? Studio.text : Studio.textSoft.opacity(0.45),
+                                  style: StrokeStyle(lineWidth: highlighted ? 2.5 : 1.2, dash: [3, 4]))
+            Image(systemName: device.symbol)
+                .font(.system(size: radius * 0.66, weight: .medium))
+                .foregroundStyle(Studio.textSoft.opacity(0.45))
+        }
+        .frame(width: radius * 2, height: radius * 2)
+        .overlay(alignment: .top) {
+            VStack(spacing: 2) {
+                Text(device.name).font(DS.font(10, .semibold)).foregroundStyle(Studio.textSoft.opacity(0.7))
+                    .lineLimit(1).truncationMode(.tail).frame(maxWidth: 110)
+                Text("not connected").font(DS.font(8.5)).foregroundStyle(Studio.textSoft.opacity(0.55))
+            }
+            .frame(width: 116)
+            .offset(y: radius * 2 + 3)
+            .allowsHitTesting(false)
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Rename…") { model.renamingUID = device.uid }
+            Button("Forget Device", role: .destructive) { model.forgetDevice(device.uid) }
+        }
+        .help("Not connected right now. Apps routed here will play on it when it is connected and turned on.")
+    }
+
+    @ViewBuilder private func present(_ device: OutputDevice) -> some View {
         let active = model.isActive(device)
         let main = model.isMain(device)
         let delay = Int(model.trim(device.uid).delayMs.rounded())
@@ -375,6 +440,7 @@ private struct DeviceNode: View {
             if !main { Button(active ? "Turn Off" : "Turn On") { model.toggleOutput(device) } }
             if !main { Button("Make Main Output") { model.makeMain(device) } }
             if active { Button("Reset Delay") { model.setDelay(device.uid, ms: 0) } }
+            Button("Rename…") { model.renamingUID = device.uid }
         }
         .help(main ? "Main output – always on" : (active ? "Click: turn off" : "Click: play here too"))
     }
@@ -412,5 +478,70 @@ struct AppOutputMenuItems: View {
                                              set: { _ in model.toggleAppOutput(strip, uid: d.uid) }))
             }
         }
+    }
+}
+
+/// Az appkocka alján: halvány sáv = hangerő (fader), élénk sáv = élő szint
+private struct AppNodeLevel: View {
+    @ObservedObject var live: LiveData
+    let key: String
+    let fader: CGFloat
+    let color: Color
+
+    var body: some View {
+        let level = CGFloat(min(1, sqrt(Double(live.stripLevels[key] ?? 0))))
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(color.opacity(0.22)).frame(width: g.size.width * fader)
+                Capsule().fill(color.opacity(0.9)).frame(width: g.size.width * min(level, 1))
+                    .shadow(color: color.opacity(0.8), radius: 2)
+            }
+        }
+        .frame(height: 2)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Figyeli, hogy a nézet ablaka látszik-e (takarás, kicsinyítés, elrejtés)
+struct WindowVisibilityReader: NSViewRepresentable {
+    @Binding var visible: Bool
+
+    func makeNSView(context: Context) -> NSView {
+        let v = ProbeView()
+        v.onChange = { visible = $0 }
+        return v
+    }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class ProbeView: NSView {
+        var onChange: ((Bool) -> Void)?
+        private var tokens: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            tokens.forEach(NotificationCenter.default.removeObserver)
+            tokens = []
+            guard let w = window else { return }
+            let nc = NotificationCenter.default
+            for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
+                         NSWindow.didDeminiaturizeNotification] {
+                tokens.append(nc.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in self?.report() })
+            }
+            tokens.append(nc.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
+                DispatchQueue.main.async { self?.onChange?(false) }
+            })
+            for name in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
+                tokens.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.report() })
+            }
+            report()
+        }
+
+        private func report() {
+            guard let w = window else { return }
+            let v = w.occlusionState.contains(.visible) && !w.isMiniaturized && !NSApp.isHidden
+            DispatchQueue.main.async { self.onChange?(v) }
+        }
+
+        deinit { tokens.forEach(NotificationCenter.default.removeObserver) }
     }
 }

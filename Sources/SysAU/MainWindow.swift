@@ -5,6 +5,7 @@ import SwiftUI
 struct MainWindow: View {
     @ObservedObject var model: AppModel
     @State private var picker: PickTarget?
+    @State private var renameText = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,7 +32,19 @@ struct MainWindow: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .alert("Rename Device", isPresented: Binding(get: { model.renamingUID != nil },
+                                                     set: { if !$0 { model.renamingUID = nil } })) {
+            TextField("Name", text: $renameText)
+            Button("Save") { if let uid = model.renamingUID { model.renameDevice(uid, to: renameText) } }
+            Button("Use Original Name") { if let uid = model.renamingUID { model.renameDevice(uid, to: "") } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(model.renamingUID.map { "System name: \(model.originalName($0))" } ?? "")
+        }
+        .onChange(of: model.renamingUID) { _, uid in renameText = uid.map { model.displayName($0) } ?? "" }
         .frame(minWidth: 1120, minHeight: 540)
+        .background(WindowVisibilityReader(visible: Binding(get: { model.mainWindowVisible },
+                                                            set: { model.mainWindowVisible = $0 })))
     }
 }
 

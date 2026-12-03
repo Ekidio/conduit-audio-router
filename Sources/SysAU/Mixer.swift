@@ -89,7 +89,7 @@ struct AppRow: View {
         if strip.isNoOutput { return "No output" }
         if model.isAllOutputs(strip) { return "All outputs" }
         if model.isAllLiveOutputs(strip) { return "All live outputs" }
-        let names = strip.outputs.map { uid in model.devices.first { $0.uid == uid }?.name ?? "unavailable" }
+        let names = strip.outputs.map { model.displayName($0) }
         switch names.count {
         case 0: return "All outputs"
         case 1: return "Only: " + names[0]
@@ -307,6 +307,7 @@ private struct OutputRow: View {
         .contextMenu {
             if !main { Button("Make Main Output") { model.makeMain(device) } }
             if active { Button("Reset Delay") { model.setDelay(device.uid, ms: 0) } }
+            Button("Rename…") { model.renamingUID = device.uid }
         }
     }
 

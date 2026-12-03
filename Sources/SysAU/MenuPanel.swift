@@ -42,14 +42,22 @@ struct MenuPanel: View {
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             if !model.presets.isEmpty {
-                Menu {
-                    ForEach(model.presets) { p in Button(p.name) { model.loadPreset(p) } }
-                } label: {
-                    PillLabel(text: model.activePresetName ?? "Custom", icon: "square.stack", height: 36)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                // gyors presetváltás: egy kattintás (⌘1…⌘9 a fő ablakban is)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                    ForEach(Array(model.presets.prefix(10).enumerated()), id: \.element.id) { i, p in
+                        Button { model.loadPreset(p) } label: {
+                            PillLabel(text: p.name, icon: i < 9 ? "\(i + 1).circle" : nil,
+                                      selected: model.activePresetName == p.name, height: 32)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Load preset “\(p.name)”")
+                    }
                 }
-                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             }
+            LoginItemToggle()
+                .toggleStyle(.checkbox)
+                .font(DS.font(11.5, .medium))
             HStack {
                 Button {
                     openWindow(id: "main")
