@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>SysAU – 4 GUI-terv a DAWEKI FX Bundle stílusában</title>
+<style>
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-latin.woff2) format('woff2');font-weight:300 700}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-latin-ext.woff2) format('woff2');font-weight:300 700;unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono-latin.woff2) format('woff2');font-weight:100 800}
+@font-face{font-family:'Bebas Neue';src:url(fonts/BebasNeue-latin.woff2) format('woff2')}
+@font-face{font-family:'Plus Jakarta Sans';src:url(fonts/PlusJakartaSans-latin.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:'Plus Jakarta Sans';src:url(fonts/PlusJakartaSans-latin-ext.woff2) format('woff2');font-weight:200 800;unicode-range:U+0100-02BA,U+1E00-1EFF}
+@font-face{font-family:'Archivo';font-style:italic;src:url(fonts/Archivo-Italic-latin.woff2) format('woff2');font-weight:100 900}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#121316;color:#d9dbe0;font-family:'Plus Jakarta Sans',sans-serif;padding:40px 0 80px}
+.intro{width:1400px;margin:0 auto 34px;padding:0 4px}
+.intro h1{font:700 30px 'Space Grotesk';letter-spacing:.5px;color:#fff}
+.intro p{margin-top:8px;color:#9a9ea8;font-size:14px;line-height:1.55;max-width:1000px}
+.plan{width:1400px;margin:0 auto 70px}
+.plan h2{font:700 22px 'Space Grotesk';color:#fff;letter-spacing:.4px}
+.plan h2 b{display:inline-block;background:#f2b33a;color:#1a1a1a;border-radius:6px;padding:1px 10px;margin-right:12px}
+.plan .desc{margin:8px 0 16px;color:#a3a7b0;font-size:13.5px;line-height:1.6;max-width:1150px}
+.plan .desc em{color:#f2b33a;font-style:normal;font-weight:600}
+.frame{width:1400px;height:820px;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+
+/* --- közös: ablak, fejléc --- */
+.win{position:absolute;inset:0;display:flex;flex-direction:column}
+.lights{position:absolute;left:16px;top:15px;display:flex;gap:8px;z-index:5}
+.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.top{height:58px;display:flex;align-items:center;gap:10px;padding:0 18px 0 96px;background:linear-gradient(#26282d,#1b1c20);border-bottom:1px solid #000;flex:none}
+.brand{font:500 19px 'Space Grotesk';letter-spacing:5px;color:#e8e8ea;white-space:nowrap}
+.brand .s{color:#9a9ca3;font-weight:400}.brand .p{letter-spacing:1px;font-weight:700;margin-left:4px}
+.btn{font:700 13px 'Space Grotesk';letter-spacing:1.4px;padding:7px 14px;border-radius:4px;background:linear-gradient(#34363c,#25262b);border:1px solid #0b0b0d;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#e9e9eb;white-space:nowrap}
+.btn.red{color:#ff8a7a}.btn.y{background:linear-gradient(#ffc94a,#e9a21c);color:#1b1b1b;border-color:#7a5208}
+.btn.w{background:linear-gradient(#f4f1e8,#d9d5ca);color:#1b1b1b}
+.btn.b{background:linear-gradient(#3f78c8,#2a5aa0);color:#fff}
+.sel{font:600 13px 'Space Grotesk';letter-spacing:1.5px;padding:7px 14px;border-radius:4px;background:#16171a;border:1px solid #000;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);color:#d7d8dc;display:flex;justify-content:space-between;gap:14px;align-items:center;white-space:nowrap}
+.sel:after{content:'⌃⌄';font-size:9px;letter-spacing:-1px;opacity:.7;transform:rotate(0)}
+.grow{flex:1}
+
+/* fa oldallap */
+.wood{background:repeating-linear-gradient(90deg,#6b3a1a 0 3px,#7c4420 3px 5px,#5e3216 5px 8px,#86502a 8px 9px),#6b3a1a;box-shadow:inset -2px 0 4px rgba(0,0,0,.5),inset 2px 0 3px rgba(255,255,255,.08)}
+.body{flex:1;display:flex;min-height:0}
+.cheek{width:22px;flex:none}
+
+/* --- modul-előlap (500-as) --- */
+.mod{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:3px;overflow:hidden}
+.mod .scr{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#e6e7ea,#8d9098 60%,#4b4d53);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+.mod .scr:after{content:'';position:absolute;left:2px;right:2px;top:5.5px;height:2px;background:#3b3d42;transform:rotate(45deg)}
+.scr.tl{left:7px;top:7px}.scr.tr{right:7px;top:7px}.scr.bl{left:7px;bottom:7px}.scr.br{right:7px;bottom:7px}
+.dlogo{width:26px;height:26px;border:2px solid currentColor;border-radius:5px;font:italic 900 16px 'Archivo';display:flex;align-items:center;justify-content:center;opacity:.85}
+.name{font:700 23px 'Space Grotesk';letter-spacing:2.5px;white-space:nowrap;line-height:1}
+.sub{font:700 8.5px 'Space Grotesk';letter-spacing:2px;opacity:.85;white-space:nowrap;margin-top:4px}
+.led{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffb3a6,#e0271a 55%,#7a0d06);box-shadow:0 0 8px rgba(255,60,40,.8)}
+.led.off{background:radial-gradient(circle at 40% 35%,#6b2b26,#3a1210);box-shadow:none}
+.lbl{font:700 8.5px 'Space Grotesk';letter-spacing:1.5px;white-space:nowrap}
+.num{font:600 8px 'Space Grotesk';opacity:.85}
+.slothead{display:flex;align-items:center;gap:5px;width:100%;padding:5px 6px;background:#1a1b1e;border-bottom:1px solid #000}
+.pwr{width:20px;height:20px;border-radius:4px;background:linear-gradient(#ffc94a,#e9a21c);display:flex;align-items:center;justify-content:center;color:#2a1a00;font-size:12px;font-weight:900;flex:none}
+.pwr.off{background:#2b2c30;color:#55575d}
+.slothead .sel{padding:3px 8px;font-size:10.5px;letter-spacing:.5px;flex:1;min-width:0;overflow:hidden}
+.ins{width:100%;display:flex;flex-direction:column;gap:3px}
+.ins div{font:600 9.5px 'Space Grotesk';letter-spacing:.6px;padding:4px 6px;border-radius:3px;background:#121316;border:1px solid #000;color:#c9cbd0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:5px;align-items:center}
+.ins div:before{content:'';width:6px;height:6px;border-radius:50%;background:#f2b33a;box-shadow:0 0 4px #f2b33a;flex:none}
+.ins div.empty{background:transparent;border:1px dashed rgba(255,255,255,.18);color:rgba(255,255,255,.35);justify-content:center}
+.ins div.empty:before{display:none}
+.ins.light div.empty{border-color:rgba(0,0,0,.3);color:rgba(0,0,0,.5)}
+.ms{display:flex;gap:5px}
+.ms span{font:800 11px 'Space Grotesk';width:26px;height:20px;border-radius:3px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#f1efe8,#cfcbc0);color:#1b1b1b;box-shadow:0 2px 0 #6f6c64,inset 0 1px 0 #fff}
+.ms span.on{background:linear-gradient(#ffc94a,#e9a21c);box-shadow:0 2px 0 #7a5208,0 0 8px rgba(255,190,60,.5)}
+.ms span.son{background:linear-gradient(#7fd18b,#3f9a52);box-shadow:0 2px 0 #20572b}
+.click{position:relative}
+.click .tip{position:absolute;right:-4px;top:-6px;font:700 7px 'Space Grotesk';letter-spacing:1px;background:#f2b33a;color:#1b1b1b;border-radius:3px;padding:1px 4px;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.botlbl{height:24px;flex:none;display:flex;align-items:center;justify-content:center;font:700 11px 'Space Grotesk';letter-spacing:2px;background:#141518;border-top:1px solid #000;color:#cfd1d6;white-space:nowrap;overflow:hidden}
+.rail{height:16px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border-radius:2px}
+.rail i{width:24px;height:6px;border-radius:3px;background:#0d0d0f;box-shadow:inset 0 1px 2px #000}
+.rail i:nth-child(2){width:9px;height:9px;border-radius:50%}
+.lcd{background:linear-gradient(150deg,#14301f,#0a1a10 60%);border:3px solid #050806;border-radius:4px;box-shadow:inset 0 0 18px rgba(0,0,0,.8),0 0 0 2px #2a2c30;font-family:'JetBrains Mono';color:#5df08a;text-shadow:0 0 8px rgba(93,240,138,.45)}
+.callout{position:absolute;font:600 11.5px 'Plus Jakarta Sans';color:#1b1b1b;background:#f2b33a;border-radius:6px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.5);line-height:1.35;z-index:9;max-width:230px}
+.callout:before{content:attr(data-n);display:inline-flex;width:17px;height:17px;border-radius:50%;background:#1b1b1b;color:#f2b33a;font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>SysAU — 4 GUI-terv a DAWEKI FX Bundle stílusában</h1>
+  <p>Minden terv a teljes appot mutatja ugyanazzal a tartalommal: fő hangerő, kimenet, presetek, a sávok (System Audio, az appok) és a Master.
+  Minden sávon felül a <b>SEQ-8</b> kijelzője (spektrum + EQ-görbe; kattintásra a spektrum-EQ vezérlő nyílik meg), alatta a <b>BSC-24</b> kijelzője
+  (GR-műszer; kattintásra a plugin felugró ablakban). Alattuk az AUDIO FX helyek, pan, fader, M/S. A sárga címkék a működést magyarázzák, a kész appban nem lesznek ott.</p>
+</div>
+
+<section class="plan" id="p1">
+  <h2><b>1</b>„500-as rack” — a sávok rackmodulok</h2>
+  <p class="desc">A FX Bundle szó szerinti átvétele: fa oldallapok, a fejléc a rack fejléce (<em>RESET · ◀ PRESETS ▶ · SAVE</em>, jobbra a sárga be/ki).
+  Bal oldalt két széles modul: <em>VOL-1</em> (fő hangerő = macOS hangerő, BOOST, balansz) és <em>OUT-2</em> (kimenet). Minden app egy kék, csavarozott 500-as modul,
+  a modul neve a sáv neve. A Master a LUFS-mérő helyén áll, API-kék kerettel, mint a FX Bundle rögzített 8. helye.</p>
+  <div class="frame" id="f1"></div>
+</section>
+
+<section class="plan" id="p2">
+  <h2><b>2</b>„Konzol” — teljes szélességű mixer, hangerő a fejlécben</h2>
+  <p class="desc">Nincs bal oldali oszlop: a fejlécben egy zöld LCD mutatja a fő hangerőt (mint az LMT-23 kijelzője), mellette a kimenet és a presetek.
+  Így a teljes szélesség a sávoké, sok app is kényelmesen elfér. Grafit előlapok, a Master jobb szélen zöld LCD-s LUFS/csúcs kijelzővel.</p>
+  <div class="frame" id="f2"></div>
+</section>
+
+<section class="plan" id="p3">
+  <h2><b>3</b>„Vintage krém” — OLV-2 előlapok, krém VU-műszerek</h2>
+  <p class="desc">Az OLV-2 krémszínű előlapja és a vintage VU-műszerek: a BSC-24 kijelzője itt krém számlapos tűs műszer. Fekete gombok piros jelöléssel.
+  Bal oldalt egy nagy <em>MASTER</em> modul két nagy L/R VU-műszerrel és nagy hangerőgombbal; alatta kimenet és presetek gombsorként.</p>
+  <div class="frame" id="f3"></div>
+</section>
+
+<section class="plan" id="p4">
+  <h2><b>4</b>„Vegyes rack” — minden sáv más modul-skin</h2>
+  <p class="desc">Mint egy valódi, vegyesen teletöltött 500-as rack: minden app más előlapot kap (narancs fa, kék, zöld, fekete FTC-kék csíkkal, ezüst),
+  így ránézésre megkülönböztethetők. Alul a rack sorszámos címkesora (<em>1 SYSTEM AUDIO · 2 REAPER …</em>). Bal oldalt egy keskeny fekete vezérlőmodul.</p>
+  <div class="frame" id="f4"></div>
+</section>
+
+<script>
+/* ---------- rajzolók ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+function seqDisplay(w, h, o = {}) {
+  const bg = o.bg || '#0d0f13', grid = o.grid || 'rgba(255,255,255,.07)', curve = o.curve || '#6fa8ff', spec = o.spec || 'rgba(111,168,255,.22)';
+  let pts = [], x = 0;
+  const peak = rnd() * 0.5 + 0.2;
+  for (let i = 0; i <= 60; i++) {
+    x = i / 60;
+    const base = 0.35 + 0.35 * Math.exp(-Math.pow((x - peak) * 5, 2)) - x * 0.15 + (rnd() - .5) * 0.18;
+    pts.push(`${(x * w).toFixed(1)},${(h - base * h * 0.9).toFixed(1)}`);
+  }
+  const b1 = (rnd() - .5) * 0.6, b2 = (rnd() - .5) * 0.5, c1 = 0.15 + rnd() * 0.2, c2 = 0.6 + rnd() * 0.25;
+  let cp = [];
+  for (let i = 0; i <= 60; i++) { const xx = i / 60; const y = 0.5 - b1 * Math.exp(-Math.pow((xx - c1) * 7, 2)) - b2 * Math.exp(-Math.pow((xx - c2) * 6, 2)); cp.push(`${(xx * w).toFixed(1)},${(y * h).toFixed(1)}`); }
+  let g = '';
+  for (let i = 1; i < 4; i++) g += `<line x1="${i * w / 4}" y1="0" x2="${i * w / 4}" y2="${h}" stroke="${grid}"/>`;
+  g += `<line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" stroke="${grid}"/>`;
+  return `<svg width="${w}" height="${h}" style="display:block;border-radius:3px;background:${bg}">${g}
+    <polygon points="0,${h} ${pts.join(' ')} ${w},${h}" fill="${spec}"/>
+    <polyline points="${cp.join(' ')}" fill="none" stroke="${curve}" stroke-width="1.6"/>
+    <circle cx="${c1 * w}" cy="${(0.5 - b1) * h}" r="2.6" fill="#f08a3a"/><circle cx="${c2 * w}" cy="${(0.5 - b2) * h}" r="2.6" fill="#5fc4d8"/>
+    <text x="4" y="${h - 4}" font-family="JetBrains Mono" font-size="7" fill="rgba(255,255,255,.45)">SEQ-8</text></svg>`;
+}
+
+function vuMeter(w, h, o = {}) {
+  const face = o.face || '#121316', ink = o.ink || '#d8d8d8', label = o.label || 'COMP', lc = o.labelColor || '#e0413a', frame = o.frame || '#08090a';
+  const cx = w / 2, cy = h * 1.05, r = h * 0.82;
+  const ang = d => (-50 + d * 100) * Math.PI / 180;
+  let t = '';
+  const marks = [[0, '20'], [0.25, '10'], [0.5, '6'], [0.72, '3'], [1, '0']];
+  for (let i = 0; i <= 20; i++) { const a = ang(i / 20), l = i % 5 ? 4 : 7; t += `<line x1="${cx + Math.sin(a) * r}" y1="${cy - Math.cos(a) * r}" x2="${cx + Math.sin(a) * (r - l)}" y2="${cy - Math.cos(a) * (r - l)}" stroke="${ink}" stroke-width="${i % 5 ? .7 : 1.1}"/>`; }
+  for (const [d, s] of marks) { const a = ang(d); t += `<text x="${cx + Math.sin(a) * (r - 13)}" y="${cy - Math.cos(a) * (r - 13) + 3}" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="7" fill="${ink}">${s}</text>`; }
+  const nd = o.needle ?? (0.55 + rnd() * 0.4), na = ang(nd);
+  return `<svg width="${w}" height="${h}" style="display:block;border-radius:4px;background:${face};box-shadow:inset 0 0 10px rgba(0,0,0,.55),0 0 0 3px ${frame}">
+    <path d="M ${cx + Math.sin(ang(0)) * r} ${cy - Math.cos(ang(0)) * r} A ${r} ${r} 0 0 1 ${cx + Math.sin(ang(1)) * r} ${cy - Math.cos(ang(1)) * r}" fill="none" stroke="${ink}" stroke-width="1"/>
+    ${t}<text x="${cx}" y="${h * 0.78}" text-anchor="middle" font-family="Space Grotesk" font-weight="800" font-size="8" letter-spacing="1" fill="${lc}">${label}</text>
+    <line x1="${cx}" y1="${cy}" x2="${cx + Math.sin(na) * (r + 2)}" y2="${cy - Math.cos(na) * (r + 2)}" stroke="${o.needleColor || ink}" stroke-width="1.2"/></svg>`;
+}
+
+function knob(d, o = {}) {
+  const st = o.style || 'silver', v = o.v ?? 0.5, a = -135 + v * 270;
+  const fills = {
+    silver: 'radial-gradient(circle at 50% 50%,#f4f5f7 0 30%,#c9ccd2 31%,#9a9ea6 60%,#e6e8eb 61%,#7d8189)',
+    black: 'radial-gradient(circle at 45% 35%,#5a5d64,#1d1e21 60%,#0c0c0d)',
+    red: 'radial-gradient(circle at 45% 35%,#ff8a7a,#d62a1a 60%,#7a0d06)',
+    cream: 'radial-gradient(circle at 45% 35%,#fffdf5,#e8e1cf 60%,#b8b09c)',
+    blue: 'radial-gradient(circle at 45% 35%,#9cc2ff,#3d74c9 60%,#1d3f78)'
+  };
+  const ptr = st === 'silver' || st === 'cream' ? '#26282d' : (st === 'black' ? (o.ptr || '#fff') : '#fff');
+  let ticks = '';
+  for (let i = 0; i <= 10; i++) { const aa = (-135 + i * 27) * Math.PI / 180, R = d / 2 + 5; ticks += `<circle cx="${d / 2 + 8 + Math.sin(aa) * R}" cy="${d / 2 + 8 - Math.cos(aa) * R}" r="${i % 5 ? .8 : 1.2}" fill="${o.tick || 'rgba(255,255,255,.7)'}"/>`; }
+  return `<div style="position:relative;width:${d + 16}px;height:${d + 16}px;flex:none">
+    <svg width="${d + 16}" height="${d + 16}" style="position:absolute;inset:0">${ticks}</svg>
+    <div style="position:absolute;left:8px;top:8px;width:${d}px;height:${d}px;border-radius:50%;background:${fills[st]};box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.4);${st === 'silver' ? 'outline:2px dotted rgba(0,0,0,.25);outline-offset:-3px;' : ''}">
+      <div style="position:absolute;left:50%;top:50%;width:2.5px;height:${d * 0.42}px;margin-left:-1.25px;background:${ptr};border-radius:2px;transform-origin:50% 0;transform:rotate(${a + 180}deg)"></div>
+    </div></div>`;
+}
+
+function fader(h, o = {}) {
+  const v = o.v ?? 0.62, ink = o.ink || 'rgba(255,255,255,.55)';
+  const marks = o.pct ? [['100', 1], ['75', .75], ['50', .5], ['25', .25], ['0', 0]] : [['+6', 1], ['0', .707], ['6', .5], ['12', .354], ['24', .177], ['40', .07]];
+  let m = '';
+  for (const [s, p] of marks) m += `<div style="position:absolute;right:30px;top:${(1 - p) * (h - 20) + 10 - 5}px;font:600 7.5px 'Space Grotesk';color:${ink};display:flex;gap:2px;align-items:center">${s}<i style="display:block;width:4px;height:1px;background:${ink}"></i></div>`;
+  return `<div style="position:relative;width:52px;height:${h}px;flex:none">${m}
+    <div style="position:absolute;left:30px;top:10px;width:5px;height:${h - 20}px;border-radius:3px;background:#050506;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.1)"></div>
+    <div style="position:absolute;left:21px;top:${(1 - v) * (h - 20) + 10 - 14}px;width:23px;height:28px;border-radius:3px;background:${o.cap || 'linear-gradient(#f2f3f5,#9fa3ab 45%,#d7dade 55%,#8a8e96)'};box-shadow:0 3px 5px rgba(0,0,0,.6)"><i style="position:absolute;left:2px;right:2px;top:13px;height:2px;background:${o.capLine || '#111'}"></i></div>
+    <div style="position:absolute;left:46px;top:10px;width:5px;height:${h - 20}px;border-radius:2px;background:#0a0a0b;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:${(o.lvl ?? .55) * 100}%;background:linear-gradient(to top,#3fbf5f,#c9c23a 70%,#e0413a)"></div></div>
+  </div>`;
+}
+
+/* ---------- skinek ---------- */
+const SK = {
+  blue:  { face: 'linear-gradient(90deg,rgba(255,255,255,.03),rgba(0,0,0,.08)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#2c4568', ink: '#e9eef7', sub: '#8fb5ff', knob: 'silver', rail: '#53657f' },
+  navy:  { face: 'repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#1d2c47', ink: '#e9eef7', sub: '#6fa0ff', knob: 'silver', rail: '#3b4a63' },
+  graph: { face: 'repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),#2a2c31', ink: '#e4e5e8', sub: '#e0413a', knob: 'black', rail: '#44464c' },
+  black: { face: 'repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),#18191c', ink: '#f0f0f2', sub: '#4c8dff', knob: 'silver', rail: '#3a3c42', stripe: '#3a7bff' },
+  cream: { face: 'radial-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/4px 4px,#ecE7da', ink: '#26241f', sub: '#26241f', knob: 'black', rail: '#d8d3c6', tick: 'rgba(0,0,0,.55)' },
+  orange:{ face: 'repeating-linear-gradient(92deg,rgba(0,0,0,.06) 0 2px,transparent 2px 7px),linear-gradient(90deg,#d9781e,#e88a2a 50%,#cf6d18)', ink: '#fff6ea', sub: '#fff0dc', knob: 'silver', rail: '#c8864c' },
+  green: { face: 'repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),#355a44', ink: '#eaf5ee', sub: '#9fe0b4', knob: 'silver', rail: '#5c7d68' },
+  silver:{ face: 'repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px),linear-gradient(90deg,#b9bcc2,#d2d4d8 50%,#aeb1b7)', ink: '#1f2024', sub: '#1f2024', knob: 'black', rail: '#9a9da3', tick: 'rgba(0,0,0,.55)' },
+  api:   { face: 'repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),#25272c', ink: '#f0f0f2', sub: '#8fb5ff', knob: 'silver', rail: '#3d3f45' }
+};
+
+const APPS = [
+  { n: 'SYSTEM AUDIO', s: 'MINDEN MÁS HANG', fx: ['—'], lvl: .62, v: .68 },
+  { n: 'REAPER', s: 'DAW', fx: ['ValhallaRoom', 'Pro-L 2'], lvl: .74, v: .7 },
+  { n: 'SPOTIFY', s: 'ZENE', fx: ['REVEKI'], lvl: .55, v: .6, solo: true },
+  { n: 'SAFARI', s: 'BÖNGÉSZŐ', fx: [], lvl: .38, v: .5 },
+  { n: 'ZOOM', s: 'HÍVÁS', fx: ['PULTEKI'], lvl: .2, v: .64, mute: true },
+  { n: 'RENDSZERHANG', s: 'FIGYELMEZTETÉSEK', fx: [], lvl: 0, v: .35 }
+];
+
+/* egy sáv-modul */
+function strip(a, sk, w, h, o = {}) {
+  const S = SK[sk];
+  const tick = S.tick || 'rgba(255,255,255,.7)';
+  const ins = a.fx.filter(x => x !== '—').map(x => `<div>${x}</div>`).join('') + `<div class="empty">+ AU</div>`;
+  const vuFace = o.vuFace || (sk === 'cream' ? '#f3ead2' : '#121316');
+  const vuInk = o.vuInk || (sk === 'cream' ? '#2a2620' : '#d8d8d8');
+  const fh = h - (o.head ? 30 : 0) - 470;
+  return `<div style="width:${w}px;height:${h}px;display:flex;flex-direction:column;flex:none">
+   ${o.head ? `<div class="slothead"><span class="pwr">⏻</span><span class="sel">${a.n.charAt(0) + a.n.slice(1).toLowerCase()}</span></div>` : ''}
+   <div class="rail" style="background:${S.rail};margin:0 6px"><i></i><i></i><i></i></div>
+   <div class="mod" style="flex:1;background:${S.face};color:${S.ink};padding:12px 9px 8px;gap:7px;${o.frame ? `box-shadow:0 0 0 3px ${o.frame};` : ''}">
+     <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+     ${S.stripe ? `<div style="position:absolute;left:0;right:0;top:44px;height:4px;background:${S.stripe}"></div>` : ''}
+     <div class="dlogo" style="margin-bottom:${S.stripe ? 8 : 2}px">D</div>
+     <div class="click">${seqDisplay(w - 22, 54, o.seq || {})}${o.tips ? '<span class="tip">KATT → EQ</span>' : ''}</div>
+     <div class="click" style="margin-top:4px">${vuMeter(w - 30, 50, { face: vuFace, ink: vuInk, frame: o.vuFrame || '#08090a', needleColor: sk === 'cream' ? '#1b1b1b' : '#e9e9e9' })}${o.tips ? '<span class="tip">KATT → BSC-24</span>' : ''}</div>
+     <div class="lbl" style="margin-top:3px;opacity:.75">AUDIO FX</div>
+     <div class="ins ${S.tick ? 'light' : ''}">${ins}</div>
+     <div style="flex:1"></div>
+     <div style="display:flex;flex-direction:column;align-items:center">${knob(26, { style: S.knob, v: .5, tick })}<div class="lbl" style="margin-top:-2px">PAN</div></div>
+     ${fader(Math.max(fh, 120), { v: a.v, lvl: a.lvl, ink: S.ink === '#26241f' || S.ink === '#1f2024' ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.55)' })}
+     <div class="ms"><span class="${a.mute ? 'on' : ''}">M</span><span class="${a.solo ? 'son' : ''}">S</span></div>
+     <div class="led ${a.lvl > 0 ? '' : 'off'}" style="margin-top:3px"></div>
+     <div class="name" style="font-size:${a.n.length > 9 ? 13 : a.n.length > 6 ? 17 : 21}px">${a.n}</div>
+     <div class="sub" style="color:${S.sub}">${a.s}</div>
+   </div>
+   <div class="rail" style="background:${S.rail};margin:0 6px"><i></i><i></i><i></i></div>
+   ${o.bottom ? `<div class="botlbl">${o.bottom}</div>` : ''}
+  </div>`;
+}
+
+function masterStrip(sk, w, h, o = {}) {
+  return strip({ n: 'MASTER', s: o.sub || 'FŐ KIMENET', fx: o.fx || ['EKIDIO RACK'], lvl: .66, v: .81 }, sk, w, h, o);
+}
+
+/* ---------- 1. terv: 500-as rack ---------- */
+function plan1() {
+  seed = 11;
+  const H = 820 - 58, sh = H - 34;
+  const left = `<div style="width:290px;flex:none;display:flex;flex-direction:column;gap:8px;padding:8px 6px 8px 0">
+    <div style="flex:1;display:flex;flex-direction:column">
+      <div class="rail" style="background:#53657f;margin:0 8px"><i></i><i></i><i></i></div>
+      <div class="mod" style="flex:1;background:${SK.navy.face};color:#e9eef7;padding:14px 16px;gap:10px">
+        <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+        <div class="dlogo">D</div>
+        <div class="lcd" style="width:100%;padding:10px 14px;margin-top:4px">
+          <div style="font-size:9px;opacity:.7;letter-spacing:1px">MAIN VOLUME · macOS</div>
+          <div style="font-size:46px;font-weight:700;line-height:1.05">81<span style="font-size:20px">%</span></div>
+          <div style="display:flex;gap:3px;margin-top:6px">${Array.from({ length: 24 }, (_, i) => `<i style="flex:1;height:7px;background:${i < 16 ? (i < 12 ? '#3fdc70' : '#d8d23a') : 'rgba(93,240,138,.12)'}"></i>`).join('')}</div>
+          <div style="display:flex;gap:3px;margin-top:3px">${Array.from({ length: 24 }, (_, i) => `<i style="flex:1;height:7px;background:${i < 15 ? (i < 12 ? '#3fdc70' : '#d8d23a') : 'rgba(93,240,138,.12)'}"></i>`).join('')}</div>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:18px;margin-top:6px">
+          <div style="display:flex;flex-direction:column;align-items:center">${knob(86, { style: 'silver', v: .81 })}<div class="lbl" style="font-size:10px">VOLUME</div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:6px">
+            <span class="btn y" style="font-size:11px;padding:6px 12px">BOOST</span>
+            <div style="display:flex;flex-direction:column;align-items:center">${knob(34, { style: 'black', v: .5 })}<div class="lbl">BAL</div></div>
+          </div>
+        </div>
+        <div style="flex:1"></div>
+        <div class="led"></div>
+        <div class="name" style="font-size:30px">VOL-1</div>
+        <div class="sub" style="color:#8fb5ff">MAIN VOLUME</div>
+      </div>
+      <div class="rail" style="background:#53657f;margin:0 8px"><i></i><i></i><i></i></div>
+    </div>
+    <div style="height:170px;display:flex;flex-direction:column">
+      <div class="mod" style="flex:1;background:${SK.graph.face};color:#e4e5e8;padding:16px 16px 10px;gap:9px">
+        <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+        <div class="lbl" style="opacity:.7">OUTPUT DEVICE</div>
+        <div class="sel" style="width:100%">MacBook Air Speakers</div>
+        <div style="display:flex;gap:6px"><span class="btn w" style="font-size:10px;padding:4px 8px">48 kHz</span><span class="btn" style="font-size:10px;padding:4px 8px">BlackHole</span></div>
+        <div class="name" style="font-size:22px;margin-top:4px">OUT-2</div>
+        <div class="sub" style="color:#e0413a">OUTPUT SELECT</div>
+      </div>
+    </div>
+  </div>`;
+  const strips = APPS.slice(0, 5).map((a, i) => strip(a, i === 0 ? 'navy' : 'blue', 158, sh, { head: true, tips: i === 0, bottom: `${i + 1}  ${a.n}` })).join('');
+  return `<div class="win">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="top"><span class="brand">EKIDIO <span class="s">SOUND</span> <span class="s">-</span> <span class="p">SysAU</span></span><span class="grow"></span>
+      <span class="btn red">RESET</span><span class="btn">◀</span><span class="sel" style="width:290px">PRESETS…</span><span class="btn">▶</span><span class="btn">SAVE</span><span class="grow"></span>
+      <span class="btn w">MIXER</span><span class="btn y">SYSAU ON</span></div>
+    <div class="body"><div class="cheek wood"></div>
+      <div style="flex:1;display:flex;gap:4px;padding:0 4px;background:#0f1012;min-width:0">${left}
+        <div style="flex:1;display:flex;gap:4px;padding-top:4px;overflow:hidden">${strips}</div>
+        <div style="padding:4px 3px 0;background:#2b5aa0">${masterStrip('api', 160, sh - 4, { head: true, bottom: 'MASTER', frame: '#2b5aa0' })}</div>
+      </div><div class="cheek wood"></div></div>
+  </div>`;
+}
+
+/* ---------- 2. terv: konzol ---------- */
+function plan2() {
+  seed = 23;
+  const H = 820 - 96, sh = H - 10;
+  const strips = APPS.map((a, i) => strip(a, 'graph', 190, sh, { seq: { curve: '#7fe39a', spec: 'rgba(127,227,154,.18)', bg: '#0b120d' }, tips: i === 0 })).join('');
+  return `<div class="win">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="top" style="height:96px;gap:14px">
+      <div style="display:flex;flex-direction:column"><span class="brand" style="font-size:16px">EKIDIO <span class="s">SOUND</span></span><span style="font:700 22px 'Space Grotesk';letter-spacing:2px;color:#fff">SysAU CONSOLE</span></div>
+      <div class="lcd" style="display:flex;align-items:center;gap:18px;padding:6px 16px;height:70px;margin-left:16px">
+        <div><div style="font-size:9px;opacity:.7">MAIN VOLUME · macOS</div><div style="font-size:38px;font-weight:700;line-height:1">81<span style="font-size:16px">%</span></div></div>
+        <div style="width:1px;align-self:stretch;background:rgba(93,240,138,.25)"></div>
+        <div style="font-size:11px;line-height:1.6"><div>SHORT-TERM&nbsp; <b>-15.8</b> LUFS</div><div>PEAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>-1.2</b> dBFS</div></div>
+      </div>
+      ${knob(52, { style: 'silver', v: .81 })}
+      <div style="display:flex;flex-direction:column;align-items:center">${knob(30, { style: 'black', v: .5 })}<span class="lbl" style="color:#aaa">BAL</span></div>
+      <span class="btn y">BOOST</span>
+      <span class="grow"></span>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+        <div style="display:flex;gap:6px"><span class="btn">◀</span><span class="sel" style="width:220px">PRESETS… · Esti mix</span><span class="btn">▶</span><span class="btn">SAVE</span></div>
+        <div style="display:flex;gap:6px"><span class="sel" style="flex:1">⟶ MacBook Air Speakers · 48 kHz</span><span class="btn y">ON</span></div>
+      </div>
+    </div>
+    <div class="body" style="background:#0c0d0f;padding:6px 8px 4px;gap:5px">
+      ${strips}
+      <div style="width:2px;background:#000;margin:0 4px"></div>
+      <div style="display:flex;flex-direction:column;width:182px">
+        <div class="rail" style="background:#3d3f45;margin:0 6px"><i></i><i></i><i></i></div>
+        <div class="mod" style="flex:1;background:${SK.api.face};color:#eee;padding:14px 10px 10px;gap:9px;box-shadow:inset 0 0 0 3px #2b5aa0">
+          <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+          <div class="dlogo">D</div>
+          <div class="lcd" style="width:100%;padding:8px 10px;font-size:9px;line-height:1.7">
+            <div style="opacity:.7">INTEGRATED</div><div style="font-size:26px;font-weight:700;line-height:1">-14.2<span style="font-size:10px"> LUFS</span></div>
+            <div>MOMENTARY -13.9</div><div>PEAK&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; -1.2</div></div>
+          <div class="ins" style="margin-top:4px"><div>EKIDIO RACK</div><div class="empty">+ AU</div></div>
+          <div style="flex:1"></div>
+          ${fader(250, { v: .81, pct: true, lvl: .66 })}
+          <div class="ms"><span>M</span></div>
+          <div class="led"></div><div class="name">MASTER</div><div class="sub" style="color:#8fb5ff">API BLUE · OUT</div>
+        </div>
+        <div class="rail" style="background:#3d3f45;margin:0 6px"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 3. terv: vintage krém ---------- */
+function plan3() {
+  seed = 41;
+  const H = 820 - 58, sh = H - 12;
+  const strips = APPS.map((a, i) => strip(a, 'cream', 170, sh, { seq: { bg: '#1c1a16', curve: '#f0b060', spec: 'rgba(240,176,96,.2)' }, vuFace: '#f1e6c8', vuInk: '#2a2620', vuFrame: '#1d1b17', tips: i === 0 })).join('');
+  const bigVu = (lbl) => `<div style="display:flex;flex-direction:column;align-items:center;gap:4px">${vuMeter(118, 78, { face: '#f1e6c8', ink: '#2a2620', label: lbl, labelColor: '#b0302a', frame: '#1d1b17', needleColor: '#1b1b1b', needle: .62 })}</div>`;
+  return `<div class="win">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="top" style="background:linear-gradient(#2a2622,#1e1b18)"><span class="brand">EKIDIO <span class="s">SOUND</span> <span class="s">-</span> <span class="p">SysAU</span></span><span class="grow"></span>
+      <span class="btn w">VINTAGE</span><span class="btn y">ON</span></div>
+    <div class="body"><div class="cheek wood"></div>
+      <div style="flex:1;display:flex;gap:5px;padding:6px 6px;background:#16130f;min-width:0">
+        <div style="width:300px;flex:none;display:flex;flex-direction:column;gap:6px">
+          <div class="mod" style="flex:1;background:${SK.cream.face};color:#26241f;padding:16px 14px;gap:12px">
+            <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+            <div class="dlogo">D</div>
+            <div style="display:flex;gap:10px">${bigVu('L')}${bigVu('R')}</div>
+            <div style="display:flex;align-items:center;gap:16px;margin-top:6px">
+              <div style="display:flex;flex-direction:column;align-items:center">${knob(96, { style: 'black', v: .81, tick: 'rgba(0,0,0,.55)', ptr: '#e0413a' })}<div class="lbl" style="font-size:10px">VOLUME · 81%</div></div>
+              <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+                <span class="btn" style="background:#1b1b1b;font-size:11px">BOOST</span>
+                <div style="display:flex;flex-direction:column;align-items:center">${knob(34, { style: 'black', v: .5, tick: 'rgba(0,0,0,.55)', ptr: '#e0413a' })}<div class="lbl">BALANCE</div></div>
+              </div>
+            </div>
+            <div style="flex:1"></div>
+            <div class="led"></div>
+            <div class="name" style="font-size:30px">MASTER</div><div class="sub">OPTICAL · MAIN OUT</div>
+          </div>
+          <div class="mod" style="height:212px;background:#1f1c18;color:#ece6d6;padding:14px;gap:8px;align-items:stretch">
+            <div class="lbl" style="opacity:.6">KIMENET</div><div class="sel">MacBook Air Speakers</div>
+            <div class="lbl" style="opacity:.6;margin-top:6px">PRESETEK</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">${['Esti mix', 'Podcast', 'Mozi', 'Zene'].map((p, i) => `<span class="btn ${i === 0 ? 'y' : 'w'}" style="font-size:10.5px;padding:5px 10px">${p}</span>`).join('')}<span class="btn" style="font-size:10.5px;padding:5px 10px">+ SAVE</span></div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;gap:5px;overflow:hidden">${strips}</div>
+      </div><div class="cheek wood"></div></div>
+  </div>`;
+}
+
+/* ---------- 4. terv: vegyes rack ---------- */
+function plan4() {
+  seed = 57;
+  const H = 820 - 58, sh = H - 8;
+  const skins = ['silver', 'orange', 'blue', 'green', 'black', 'graph'];
+  const strips = APPS.map((a, i) => strip(a, skins[i], 165, sh, { bottom: `${i + 1}  ${a.n}`, tips: i === 0, seq: skins[i] === 'orange' ? { bg: '#1d120a', curve: '#ffb060', spec: 'rgba(255,176,96,.2)' } : {} })).join('');
+  return `<div class="win">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="top"><span class="brand">EKIDIO <span class="s">SOUND</span> <span class="s">-</span> <span class="p">SysAU Rack</span></span><span class="grow"></span>
+      <span class="btn red">RESET</span><span class="btn">◀</span><span class="sel" style="width:250px">PRESETS… · Podcast</span><span class="btn">▶</span><span class="btn">SAVE</span><span class="grow"></span><span class="btn y">RACK IN</span></div>
+    <div class="body"><div class="cheek wood"></div>
+      <div style="flex:1;display:flex;gap:3px;padding:4px 4px 0;background:#0f1012;min-width:0">
+        <div style="width:176px;flex:none;display:flex;flex-direction:column">
+          <div class="rail" style="background:#3a3c42;margin:0 6px"><i></i><i></i><i></i></div>
+          <div class="mod" style="flex:1;background:${SK.black.face};color:#f0f0f2;padding:14px 10px 10px;gap:10px">
+            <span class="scr tl"></span><span class="scr tr"></span><span class="scr bl"></span><span class="scr br"></span>
+            <div style="position:absolute;left:0;right:0;top:44px;height:4px;background:#3a7bff"></div>
+            <div class="dlogo" style="margin-bottom:8px">D</div>
+            <div class="lcd" style="width:100%;padding:8px 10px;text-align:center"><div style="font-size:9px;opacity:.7">VOLUME</div><div style="font-size:34px;font-weight:700;line-height:1">81%</div></div>
+            ${knob(72, { style: 'silver', v: .81 })}
+            <div style="display:flex;gap:6px">${['4', '8', '12'].map(() => '').join('')}<span class="btn w" style="font-size:10px;padding:4px 9px">BOOST</span></div>
+            <div style="display:flex;flex-direction:column;align-items:center">${knob(30, { style: 'black', v: .5 })}<div class="lbl">BALANCE</div></div>
+            <div class="lbl" style="opacity:.6;margin-top:6px">OUTPUT</div>
+            <div class="sel" style="width:100%;font-size:10px;padding:5px 8px">MacBook Air</div>
+            <div style="flex:1"></div>
+            <div class="led"></div><div class="name" style="font-size:22px">CTL-1</div><div class="sub" style="color:#4c8dff">CONTROL</div>
+          </div>
+          <div class="rail" style="background:#3a3c42;margin:0 6px"><i></i><i></i><i></i></div>
+          <div class="botlbl">0  CONTROL</div>
+        </div>
+        <div style="flex:1;display:flex;gap:3px;overflow:hidden">${strips}</div>
+        <div style="padding:0 3px;background:#2b5aa0">${masterStrip('api', 150, sh, { bottom: '<span style="color:#fff">M  MASTER</span>' })}</div>
+      </div><div class="cheek wood"></div></div>
+  </div>`;
+}
+
+document.getElementById('f1').innerHTML = plan1();
+document.getElementById('f2').innerHTML = plan2();
+document.getElementById('f3').innerHTML = plan3();
+document.getElementById('f4').innerHTML = plan4();
+</script>
+</body>
+</html>
