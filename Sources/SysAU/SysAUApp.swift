@@ -6,6 +6,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         Self.migrateSettings()
+        if #unavailable(macOS 15.0) {
+            // macOS 14: nincs .restorationBehavior(.disabled) – ablakok visszaállítása kikapcsolva
+            UserDefaults.standard.register(defaults: ["NSQuitAlwaysKeepsWindows": false])
+        }
         super.init()
     }
 
@@ -51,27 +55,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+/// Belépési pont: macOS 15-től a launch/restoration beállítások SwiftUI-ból mennek, 14.5–14.x alatt
+/// ezek nélkül (ott a fő ablak alapból megnyílik, a visszaállítást az AppDelegate kapcsolja ki).
+/// A SceneBuilder nem enged `if #available`-t, ezért két vékony App, ugyanazokkal a jelenetekkel.
 @main
+enum ConduitMain {
+    static func main() {
+        if #available(macOS 15.0, *) {
+            SysAUApp.main()
+        } else {
+            SysAUAppLegacy.main()
+        }
+    }
+}
+
+@available(macOS 15.0, *)
 struct SysAUApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    var body: some Scene {
+        MainScene(delegate: delegate)
+            .defaultLaunchBehavior(.presented)
+            .restorationBehavior(.disabled)
+        AboutScene()
+            .restorationBehavior(.disabled)
+        SharedScenes(delegate: delegate)
+    }
+}
+
+/// macOS 14.5–14.x
+struct SysAUAppLegacy: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    var body: some Scene {
+        MainScene(delegate: delegate)
+        AboutScene()
+        SharedScenes(delegate: delegate)
+    }
+}
+
+private struct MainScene: Scene {
+    let delegate: AppDelegate
     var body: some Scene {
         Window("Conduit", id: "main") {
             Themed { MainWindow(model: delegate.model) }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1180, height: 600)
-        .defaultLaunchBehavior(.presented)
-        .restorationBehavior(.disabled)
         .commands { AboutCommand(model: delegate.model) }
+    }
+}
 
+private struct AboutScene: Scene {
+    var body: some Scene {
         Window("About Conduit", id: "about") {
             Themed { AboutView() }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
+    }
+}
 
+private struct SharedScenes: Scene {
+    let delegate: AppDelegate
+    var body: some Scene {
         MenuBarExtra {
             Themed { MenuPanel(model: delegate.model) }
         } label: {

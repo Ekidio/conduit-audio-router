@@ -13,6 +13,11 @@ APP=build/Conduit.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/SysAU" "$APP/Contents/MacOS/Conduit"
+# Minimum macOS 14.5 (Package.swift), de az SDK-bélyeg a valódi SDK legyen: a SwiftPM a minimumot írná be
+# SDK-nak is, és akkor a macOS 26+ régi (kompatibilitási) megjelenéssel futtatná az appot.
+MIN_OS=14.5
+SDK_VER=$(xcrun --sdk macosx --show-sdk-version)
+xcrun vtool -set-build-version macos "$MIN_OS" "$SDK_VER" -replace -output "$APP/Contents/MacOS/Conduit" "$APP/Contents/MacOS/Conduit"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # Tools/make_icon.swift
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"   # a DAWEKI betűi (Tools/make_fonts.py), OFL

@@ -1,6 +1,6 @@
 # Conduit – Audio Router
 
-**EKIDIO SOUND** · ingyenes macOS-app (26+) a rendszerhanghoz. (A forráskód belső neve továbbra is `SysAU`.)
+**EKIDIO SOUND** · ingyenes macOS-app (14.5+, Apple Silicon) a rendszerhanghoz. (A forráskód belső neve továbbra is `SysAU`.)
 
 - **Útválasztás térképen (ROUTING / MAP):** minden app színes vonallal kötődik a kimenetekhez; húzással
   „csak ide”, SHIFT + húzással még egy kimenet, üres helyre „mindenhol”. Menüből: All Outputs (minden ismert eszköz),
@@ -10,6 +10,7 @@
   **saját AU effektlánc**. **AUTO SYNC:** a Mac mikrofonjával méri a késéseket; a késések kimenet-kombinációnként
   mentődnek. Eszközök átnevezhetők; a nem csatlakoztatott (emlékezetben lévő) eszközök is látszanak.
 - **Master:** fő hangerő (= macOS hangerő), BOOST 200%-ig, balansz, AU effektlánc
+  (a loopback mellékkimenet – pl. BlackHole, más appok felvételéhez – nem követi a fő hangerőt, teljes szinten kapja)
 - Beépített effekt nincs: bármilyen AU v2/v3 használható (pl. DAWEKI FX Bundle, EKIDIO RACK); a pluginok futó
   lejátszást látnak (host transport), így a mérőik is mérnek
 - Presetek (⌘1…⌘9, menüsor-panel), indítás bejelentkezéskor (csak menüsor), About panel
@@ -34,6 +35,10 @@ Első bekapcsoláskor a macOS engedélyt kér a **rendszerhang-felvételhez**
 (Rendszerbeállítások → Adatvédelem és biztonság → Képernyő- és rendszerhang-felvétel).
 Ad-hoc aláírásnál minden újrafordítás után újra kérheti; ez a `setup-signing.sh` által készített „SysAU Dev”
 tanúsítvánnyal vagy saját fejlesztői tanúsítvánnyal megszűnik: `SIGN_IDENTITY="Apple Development: …" ./build.sh`
+
+Minimum macOS 14.5 (`Package.swift`, `Info.plist`). A `build.sh` a binárisba a valódi SDK-verziót írja (`vtool`),
+különben a macOS 26+ régi megjelenéssel futtatná. A 15 alatti rendszeren a `SysAUAppLegacy` indul (a launch/restoration
+jelenet-beállítások csak 15-től léteznek). macOS 14/15 alatt még nincs kipróbálva.
 
 Kiadás (Developer ID aláírás, notarizálás, DMG): `release.sh` (a beállítás lépései a script elején).
 Ikon: `swift Tools/make_icon.swift && iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns`

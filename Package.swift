@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "SysAU",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("14.5")],
     targets: [
         .executableTarget(
             name: "SysAU",

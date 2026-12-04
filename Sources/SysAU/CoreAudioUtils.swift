@@ -129,6 +129,10 @@ struct OutputDevice: Identifiable, Hashable {
     let name: String
     let transport: UInt32
 
+    /// Virtuális (loopback) eszköz, pl. BlackHole: amit ide küldünk, azt más appok felveszik –
+    /// mellékkimenetként nem követi a fő hangerőt, és a hardveres hangerejéhez sem nyúlunk.
+    var isLoopback: Bool { transport == kAudioDeviceTransportTypeVirtual }
+
     var symbol: String {
         switch transport {
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "headphones"

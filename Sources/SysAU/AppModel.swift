@@ -545,7 +545,9 @@ final class AppModel: ObservableObject {
             guard d < runningOutputs.count else { core.outGain[d] = 1; core.outDelay[d] = 0; continue }
             let t = trim(runningOutputs[d].uid)
             let hw = d == 0 || hardwareVolume(runningOutputs[d].id) != nil
-            core.outGain[d] = Float(t.level) * (hw ? 1 : digital)
+            // loopback (pl. BlackHole) mellékkimenet: felvételi cél, nem követi a fő hangerőt
+            let fixed = d > 0 && runningOutputs[d].isLoopback
+            core.outGain[d] = Float(t.level) * (hw || fixed ? 1 : digital)
             core.outDelay[d] = Int(t.delayMs / 1000 * sr)
         }
     }
@@ -639,7 +641,7 @@ final class AppModel: ObservableObject {
     private func syncOutputVolumes() {
         guard systemVolumeAvailable else { return }
         let x = Float32(systemVolume)
-        for d in runningOutputs.dropFirst() {
+        for d in runningOutputs.dropFirst() where !d.isLoopback {   // a loopback teljes szinten marad
             guard let cur = hardwareVolume(d.id), abs(cur - x) > 0.001 else { continue }
             try? CA.set(d.id, systemVolumeSelector, scope: kAudioDevicePropertyScopeOutput, value: x)
             dlog("Hangerő → \(d.name): \(Int(cur * 100))% → \(Int(x * 100))%")
