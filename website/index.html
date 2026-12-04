@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONDUIT – audio router for macOS</title>
+<meta name="description" content="Conduit sends the sound of every app wherever you want it: wire apps on a map, play on several outputs at once (built-in, wired and Bluetooth), set a delay per output with microphone Auto Sync, use your own Audio Unit effects. No virtual audio driver. Free.">
+<meta property="og:title" content="CONDUIT – audio router for macOS">
+<meta property="og:description" content="Every app plays where you want it. Several outputs at once, in sync. Free.">
+<meta property="og:image" content="assets/main-studio.webp">
+<meta name="theme-color" content="#0e1116">
+<link rel="alternate" hreflang="en" href="index.html">
+<link rel="alternate" hreflang="hu" href="hu/index.html">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <span class="brand"><img src="assets/icon.png" alt=""><span>CON<span class="hl">DUIT</span></span></span>
+    <nav>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#themes">Themes</a>
+      <a class="lang" href="hu/index.html" hreflang="hu" title="Magyar">HU</a>
+      <a class="get-btn" href="#get">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div class="badge">FREE · macOS</div>
+      <h1>Every app plays<br><span class="hl">where you want it.</span></h1>
+      <p>Conduit routes your Mac's sound app by app: Spotify to the living-room speaker, Zoom to your headphones, and the browser can play everywhere at once. Send the sound to several outputs in sync and shape it with your own Audio Unit effects – no virtual driver needed.</p>
+      <div class="cta">
+        <a class="btn blue" href="download/Conduit%201.0.zip" download>⬇ Download Conduit</a>
+        <a class="btn ghost" href="#features">What can it do?</a>
+      </div>
+      <div class="fine">Version 1.0 · macOS 26 or later · Apple Silicon · 2 MB</div>
+      <div class="shot"><img src="assets/main-studio.webp" width="1800" height="915" alt="The Conduit window: master volume knob with level meter, the routing map with apps wired to outputs, and the outputs panel with delay, level and effects"></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="eyebrow">What can it do?</div>
+      <h2 class="title">A studio patchbay for your Mac</h2>
+      <div class="features">
+        <div class="feature"><div class="ico">🔀</div><h3>Wire up your apps</h3><p>Drag an app onto a device and it plays only there. Hold SHIFT to add another output, or drop it on an empty spot to play it everywhere.</p></div>
+        <div class="feature"><div class="ico">🔊</div><h3>Several outputs at once</h3><p>Built-in speakers, wired headphones and Bluetooth together – up to four outputs, each with its own volume level.</p></div>
+        <div class="feature"><div class="ico">⏱</div><h3>Delay and Auto Sync</h3><p>Bluetooth lags. Give each output its own delay (0–1000 ms), or let Auto Sync measure it through your Mac's microphone.</p></div>
+        <div class="feature"><div class="ico">🎛</div><h3>Your own effects</h3><p>Any Audio Unit effect (AU v2 or v3) on the master and on every single output – EQ for the speaker, a limiter for the headphones.</p></div>
+        <div class="feature"><div class="ico">📊</div><h3>Volume, mute, signal level</h3><p>Every app has its own volume, mute button and live level meter. Scroll over an app to change its volume.</p></div>
+        <div class="feature"><div class="ico">🧭</div><h3>Nothing switches on its own</h3><p>You wire it, and it stays that way. If an app goes quiet or a device disconnects, Conduit doesn't reroute the sound anywhere else.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top: 0">
+    <div class="wrap">
+      <div class="routing">
+        <div>
+          <h2>You wire it. It stays that way.</h2>
+          <p>The routing map shows the apps on the left and the outputs on the right – including the ones that aren't connected right now. Coloured lines show which app plays where, and the sound flows along them.</p>
+          <p>The sound packets on the lines take exactly as long to arrive as the output's real delay. When your outputs are in sync, they arrive together.</p>
+          <p class="tip">Move the mouse over an app or a device to highlight its lines. ⌘Z undoes any routing change.</p>
+        </div>
+        <div class="map" aria-hidden="true">
+          <div class="col">
+            <div class="app" style="border-color:#4aaeff99"><i style="background:#4aaeff"></i>Chrome</div>
+            <div class="app" style="border-color:#e7b23c99"><i style="background:#e7b23c"></i>Spotify</div>
+            <div class="app" style="border-color:#e45fa899"><i style="background:#e45fa8"></i>Zoom</div>
+          </div>
+          <svg viewBox="0 0 70 120" preserveAspectRatio="none">
+            <g fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke">
+              <path d="M0 20 C35 20 35 18 70 18" stroke="#4aaeff" opacity=".35"/><path class="flow" d="M0 20 C35 20 35 18 70 18" stroke="#4aaeff"/>
+              <path d="M0 60 C35 60 35 18 70 18" stroke="#e7b23c" opacity=".35"/><path class="flow" d="M0 60 C35 60 35 18 70 18" stroke="#e7b23c"/>
+              <path d="M0 60 C35 60 35 102 70 102" stroke="#e7b23c" opacity=".35"/><path class="flow" d="M0 60 C35 60 35 102 70 102" stroke="#e7b23c"/>
+              <path d="M0 100 C35 100 35 60 70 60" stroke="#e45fa8" opacity=".35"/><path class="flow" d="M0 100 C35 100 35 60 70 60" stroke="#e45fa8"/>
+            </g>
+          </svg>
+          <div class="col">
+            <div class="dev"><span>💻</span>MacBook</div>
+            <div class="dev"><span>🎧</span>Headphones</div>
+            <div class="dev"><span>🔊</span>Living room</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes" style="padding-top: 0">
+    <div class="wrap">
+      <div class="eyebrow">Themes</div>
+      <h2 class="title">Four looks, one click</h2>
+      <p class="lead">Choose a theme in Settings (⌘,) – the menu bar panel picks it up automatically.</p>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-theme="studio" aria-selected="true"><span class="dot" style="background:#4aaeff"></span>Studio</button>
+        <button type="button" role="tab" data-theme="silver" aria-selected="false"><span class="dot" style="background:#d3d6db"></span>Silver</button>
+        <button type="button" role="tab" data-theme="crimson" aria-selected="false"><span class="dot" style="background:#ff3b36"></span>Crimson</button>
+        <button type="button" role="tab" data-theme="aurora" aria-selected="false"><span class="dot" style="background:#2fd1e5"></span>Aurora</button>
+      </div>
+      <div class="theme on" data-pane="studio" role="tabpanel">
+        <img src="assets/main-studio.webp" width="1800" height="915" loading="lazy" alt="The Conduit main window in the Studio theme">
+        <img class="menu" src="assets/menu-studio.webp" width="720" height="1450" loading="lazy" alt="The Conduit menu bar panel in the Studio theme: master volume, apps with output buttons, outputs">
+        <div class="cap">Studio – slate-gray panels, a chrome knob, green and blue lights.</div>
+      </div>
+      <div class="theme" data-pane="silver" role="tabpanel">
+        <img src="assets/main-silver.webp" width="1800" height="915" loading="lazy" alt="The Conduit main window in the Silver theme">
+        <img class="menu" src="assets/menu-silver.webp" width="720" height="1450" loading="lazy" alt="The Conduit menu bar panel in the Silver theme: master volume, apps with output buttons, outputs">
+        <div class="cap">Silver – light gray panels with vivid blue and green details.</div>
+      </div>
+      <div class="theme" data-pane="crimson" role="tabpanel">
+        <img src="assets/main-crimson.webp" width="1800" height="915" loading="lazy" alt="The Conduit main window in the Crimson theme">
+        <img class="menu" src="assets/menu-crimson.webp" width="720" height="1450" loading="lazy" alt="The Conduit menu bar panel in the Crimson theme: master volume, apps with output buttons, outputs">
+        <div class="cap">Crimson – a deep black surface with glowing red lights.</div>
+      </div>
+      <div class="theme" data-pane="aurora" role="tabpanel">
+        <img src="assets/main-aurora.webp" width="1800" height="915" loading="lazy" alt="The Conduit main window in the Aurora theme">
+        <img class="menu" src="assets/menu-aurora.webp" width="720" height="1450" loading="lazy" alt="The Conduit menu bar panel in the Aurora theme: master volume, apps with output buttons, outputs">
+        <div class="cap">Aurora – glassy panels with a northern-lights mood, a spectrum analyzer and LED level meters.</div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top: 0">
+    <div class="wrap">
+      <div class="eyebrow">Details</div>
+      <h2 class="title">The menu bar and the details</h2>
+      <p class="lead">Conduit lives in the menu bar. Its drop-down panel is a compact router in itself: every app is there with its output buttons, mute and signal level, and every output is a single click away.</p>
+      <div class="specs">
+        <div class="spec"><div class="k">Menu bar panel</div><div>Volume, apps with output buttons (ALL = everywhere), mute, outputs on/off, presets</div></div>
+        <div class="spec"><div class="k">Presets</div><div>Saves the whole setup – routing, volumes, effects – quick switching: <kbd>⌘1</kbd>…<kbd>⌘9</kbd></div></div>
+        <div class="spec"><div class="k">Master</div><div>Main volume (also controlled by the macOS volume keys), BOOST up to 200%, balance, master effect chain</div></div>
+        <div class="spec"><div class="k">Reliability</div><div>Rebuilds the audio path automatically after sleep and sample-rate changes; the header tells you when no sound is coming through</div></div>
+        <div class="spec"><div class="k">Keyboard shortcuts</div><div><kbd>⌘Z</kbd> undo &nbsp; <kbd>⇧⌘Z</kbd> redo &nbsp; <kbd>⌘1–9</kbd> presets &nbsp; <kbd>⌘,</kbd> settings</div></div>
+        <div class="spec"><div class="k">How it works</div><div>Core Audio process taps and a private aggregate device – no virtual audio driver to install</div></div>
+        <div class="spec"><div class="k">System</div><div>macOS 26 or later · Apple Silicon</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="get">
+    <div class="wrap">
+      <div class="eyebrow">Get Conduit</div>
+      <h2 class="title">Free download</h2>
+      <div class="offer">
+        <img src="assets/icon.png" alt="">
+        <h3>CONDUIT 1.0</h3>
+        <div class="big">FREE</div>
+        <div class="sub">Straight from ekidio.hu</div>
+        <a class="btn blue wide" href="download/Conduit%201.0.zip" download>⬇ Download Conduit</a>
+        <div class="fine">macOS 26+ · Apple Silicon · 2 MB</div>
+      </div>
+
+      <div class="install">
+        <div><b>1. Install</b>Unzip the downloaded file and drag Conduit into your Applications folder.</div>
+        <div><b>2. First launch</b>If macOS says it can't verify the developer: System Settings › Privacy &amp; Security › Open Anyway. You only need to do this once.</div>
+        <div><b>3. Permissions</b>Allow system audio recording so Conduit can route your apps' sound. The microphone is only needed for Auto Sync. Conduit never records your screen.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 EKIDIO SOUND · <a href="https://ekidio.hu/">ekidio.hu</a></span>
+    <span>Audio routing for macOS · <a href="hu/index.html" hreflang="hu">Magyar</a></span>
+  </div>
+</footer>
+<script>
+document.querySelectorAll('.tabs button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
+    document.querySelectorAll('.theme').forEach(function (p) { p.classList.toggle('on', p.dataset.pane === b.dataset.theme); });
+  });
+});
+</script>
+</body>
+</html>
