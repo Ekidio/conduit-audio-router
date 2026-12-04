@@ -11,16 +11,16 @@
     "SYSTEM AUDIO"
   ],
   "short": {
-    "en": "Conduit routes your Mac's sound app by app: Spotify to the living-room speaker, Zoom to your headphones. Several outputs in sync, your own Audio Unit effects – no virtual driver needed.",
-    "hu": "A Conduit alkalmazásonként irányítja a Mac hangját: a Spotify a nappali hangfalára, a Zoom a fejhallgatóba. Több kimenet szinkronban, saját Audio Unit effektek – virtuális driver nélkül."
+    "en": "Conduit routes your Mac's sound app by app: Spotify to the living room, Zoom to your headphones. Synced outputs, own AU effects, no driver.",
+    "hu": "A Conduit appokként irányítja a Mac hangját: Spotify a nappaliba, Zoom a fülesbe. Több kimenet szinkronban, saját AU-effektek, nincs driver."
   },
   "videos": [],
-  "image": "SYSAU/website/assets/main-studio.webp",
+  "image": "SYSAU/images/conduit_cover.jpg",
   "images_hidden": [],
   "links": [
     {
       "label": "LETÖLTÖM",
-      "url": "https://www.ekidio.hu/conduit/download/Conduit%201.0.zip"
+      "url": "https://www.ekidio.hu/conduit/download/Conduit%201.1.zip"
     },
     {
       "label": "WEB",
