@@ -26,7 +26,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         atLogin = LoginItem.launchedAtLogin
     }
 
+    private var debugMenuWindow: NSWindow?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // fejlesztéshez: a menüsoros panel külön ablakban (képernyőképhez, teszthez)
+        if ProcessInfo.processInfo.environment["SYSAU_SHOW_MENU"] != nil {
+            MainActor.assumeIsolated {
+                let w = NSWindow(contentViewController: NSHostingController(rootView: MenuPanel(model: model)))
+                w.title = "Conduit Menu Preview"
+                w.makeKeyAndOrderFront(nil)
+                debugMenuWindow = w
+            }
+        }
         guard atLogin else { return }
         // bejelentkezéskor: csak a menüsorban fut, a fő ablak nem nyílik meg
         dlog("Indítás bejelentkezéskor: ablak nélkül")

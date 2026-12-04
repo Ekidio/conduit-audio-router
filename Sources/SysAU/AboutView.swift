@@ -73,6 +73,12 @@ struct AboutCommand: Commands {
                 if i < 9 { b.keyboardShortcut(KeyEquivalent(Character("\(i + 1)")), modifiers: .command) } else { b }
             }
         }
+        CommandGroup(replacing: .undoRedo) {
+            Button(model.undoName.map { "Undo \($0)" } ?? "Undo") { EditUndo.perform(redo: false, model) }
+                .keyboardShortcut("z", modifiers: .command)
+            Button(model.redoName.map { "Redo \($0)" } ?? "Redo") { EditUndo.perform(redo: true, model) }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
         CommandGroup(replacing: .appInfo) {
             Button("About Conduit") {
                 openWindow(id: "about")
@@ -80,6 +86,17 @@ struct AboutCommand: Commands {
             }
             Divider()
             LoginItemToggle()
+        }
+    }
+}
+
+/// ⌘Z / ⇧⌘Z: szövegszerkesztés közben (pl. átnevezés) a mező saját visszavonása, különben a keverő-lépések
+@MainActor enum EditUndo {
+    static func perform(redo: Bool, _ model: AppModel) {
+        if let r = NSApp.keyWindow?.firstResponder, r is NSText, let um = r.undoManager {
+            redo ? um.redo() : um.undo()
+        } else {
+            redo ? model.redo() : model.undo()
         }
     }
 }

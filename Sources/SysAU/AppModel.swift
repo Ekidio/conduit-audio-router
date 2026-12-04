@@ -49,6 +49,8 @@ struct OutputTrim: Codable, Equatable {
     var delayMs: Double = 0
     /// szint 0…1 (szorzó)
     var level: Double = 1
+    /// az Auto Sync által mért relatív késés (ms, a leggyorsabbhoz képest) – a térkép animációjához
+    var measuredMs: Double?
 }
 
 /// Mixer-preset: az összes sáv (effektek a plugin-állapotokkal, fader, pan, M/S).
@@ -157,7 +159,18 @@ final class MixerStrip: ObservableObject, Identifiable {
 final class AppModel: ObservableObject {
 
     // Állapot
-    @Published var isOn = false { didSet { if isOn != oldValue { isOn ? start() : stop(); saveSettings() } } }
+    @Published var isOn = false {
+        didSet {
+            guard isOn != oldValue else { return }
+            if isOn { bootPending = true } else { bootWaiting = false }
+            isOn ? start() : stop()
+            saveSettings()
+        }
+    }
+    /// Bekapcsoláskor egyszer lefut a „rack” animáció (nem minden újraindításkor)
+    private var bootPending = false
+    private var bootWaiting = false
+    @Published private(set) var bootDate: Date?
     @Published private(set) var isRunning = false
     @Published var errorMessage: String? { didSet { if let e = errorMessage { dlog("HIBA: \(e)") } } }
 
@@ -202,6 +215,7 @@ final class AppModel: ObservableObject {
     private var liveTimer: Timer?
     private var processTimer: Timer?
     private var volumeTimer: Timer?
+    private var healthTimer: Timer?
     private var listeners: [(AudioObjectPropertySelector, AudioObjectPropertyListenerBlock)] = []
     private var slotObservers: [UUID: AnyCancellable] = [:]
     private var restoring = true
@@ -215,12 +229,16 @@ final class AppModel: ObservableObject {
         refreshDevices()
         components = EffectComponent.installed()
         installListeners()
+        installPowerObservers()
         applyGain()
         syncStrips()
         refreshProcesses()
         dlog("init: \(devices.count) kimenet, appok: \(mixerApps.map(\.key)), \(components.count) AU effekt")
         processTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshProcesses() }
+        }
+        healthTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkHealth() }
         }
         readSystemVolume()
         volumeTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -329,6 +347,12 @@ final class AppModel: ObservableObject {
                 }
             }
             isRunning = true
+            watchRunningDevices()
+            ioWatch = IOWatch(callbacks: core.callbacks)
+            if bootPending {
+                bootPending = false
+                if mainWindowVisible { runBootSweep() } else { bootWaiting = true }
+            }
             dlog("Elindult: \(outs.map(\.name).joined(separator: " + ")) (fő: \(output.name)) @ \(Int(tap.sampleRate)) Hz, \(tap.tapIDs.count) tap, appsávok: \(tappedKeys)")
             startLive()
             for t in [1.0, 4.0] {
@@ -344,6 +368,7 @@ final class AppModel: ObservableObject {
     }
 
     private func stop() {
+        unwatchRunningDevices()
         tap.stop()
         effects.stop()
         isRunning = false
@@ -352,6 +377,7 @@ final class AppModel: ObservableObject {
     }
 
     private func restartIfRunning() {
+        pendingRestart = nil
         guard isOn, !restoring else { return }
         stop()
         start()
@@ -402,6 +428,7 @@ final class AppModel: ObservableObject {
     /// Egy további kimenet be/ki (a fő kimenet nem kapcsolható ki, csak lecserélhető).
     func toggleOutput(_ d: OutputDevice) {
         guard !isMain(d) else { return }
+        recordUndo(extraOutputs.contains(d.uid) ? "Turn Off Output" : "Turn On Output")
         if extraOutputs.contains(d.uid) {
             extraOutputs.removeAll { $0 == d.uid }
         } else if activeOutputs.count < RenderCore.maxOutputs {
@@ -412,6 +439,7 @@ final class AppModel: ObservableObject {
     /// Fő kimenet (óra) cseréje; az eddigi fő tovább szól további kimenetként.
     func makeMain(_ d: OutputDevice) {
         guard !isMain(d) else { return }
+        recordUndo("Main Output")
         let previous = resolvedOutput()?.uid
         var extras = extraOutputs.filter { $0 != d.uid }
         if let previous, !extras.contains(previous) { extras.insert(previous, at: 0) }
@@ -456,6 +484,17 @@ final class AppModel: ObservableObject {
 
     @Published private(set) var syncing = false
     @Published var syncMessage: String?
+    /// A szonár-animációhoz: mikor indult a mérés, mely kimenetek vettek részt, és mi lett az eredmény
+    @Published private(set) var syncStart: Date?
+    @Published private(set) var syncUIDs: [String] = []
+    @Published private(set) var syncResult: (date: Date, ms: [String: Double])?
+    @Published private(set) var syncFailed: Date?
+
+    /// A hang „útjának” ideje egy kimenetig (ms): az eszköz késése (mért vagy becsült) + a beállított késleltetés
+    func arrivalMs(_ d: OutputDevice) -> Double {
+        let t = trim(d.uid)
+        return (t.measuredMs ?? latencyMs(d)) + t.delayMs
+    }
 
     /// Mért szinkron: minden aktív kimenet sorban egy rövid zajlöketet ad, a beépített mikrofon felveszi,
     /// a beérkezések különbségéből számoljuk a késleltetéseket (a gyorsabbakat a leglassabbhoz igazítva).
@@ -463,19 +502,34 @@ final class AppModel: ObservableObject {
         guard isRunning, runningOutputs.count > 1, !syncing else { return }
         syncing = true
         syncMessage = "Measuring… please keep quiet"
+        syncStart = Date()
+        syncUIDs = runningOutputs.map(\.uid)
+        syncResult = nil
+        syncFailed = nil
         Task {
-            defer { syncing = false }
+            defer {
+                syncing = false
+                // a szonár még néhány másodpercig mutatja az eredményt
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4.2) { [weak self] in
+                    guard let self, !self.syncing else { return }
+                    self.syncStart = nil
+                }
+            }
             do {
                 let lat = try await SyncMeasure.run(core: core, outputs: runningOutputs.count, sampleRate: sampleRate)
                 let slowest = lat.max() ?? 0
+                let fastest = lat.min() ?? 0
                 for (d, dev) in runningOutputs.enumerated() {
                     trims[dev.uid, default: OutputTrim()].delayMs = ((slowest - lat[d]) * 10).rounded() / 10
+                    trims[dev.uid, default: OutputTrim()].measuredMs = ((lat[d] - fastest) * 10).rounded() / 10
                 }
+                syncResult = (Date(), Dictionary(uniqueKeysWithValues: zip(runningOutputs.map(\.uid), lat.map { $0 - fastest })))
                 applyOutputTrims(); storeDelayProfile(); saveSettings()
                 let desc = zip(runningOutputs, lat).map { "\($0.name): \(Int(($1 - (lat.min() ?? 0)).rounded())) ms" }
                 dlog("Mért szinkron: " + desc.joined(separator: ", "))
                 syncMessage = "Done. Relative delay – " + desc.joined(separator: ", ")
             } catch {
+                syncFailed = Date()
                 syncMessage = error.localizedDescription
                 dlog("Mért szinkron hiba: \(error.localizedDescription)")
             }
@@ -513,8 +567,16 @@ final class AppModel: ObservableObject {
 
     // MARK: - Sávok: fader, pan, mute, solo
 
-    func setFader(_ s: MixerStrip, _ pos: Float) { s.fader = min(max(pos, 0), 1); mixChanged(s) }
-    func toggleMute(_ s: MixerStrip) { s.muted.toggle(); mixChanged(s) }
+    func setFader(_ s: MixerStrip, _ pos: Float) {
+        let v = min(max(pos, 0), 1)
+        guard v != s.fader else { return }
+        recordUndo("Volume", coalesce: "fader:" + s.key)
+        s.fader = v; mixChanged(s)
+    }
+    func toggleMute(_ s: MixerStrip) {
+        recordUndo(s.muted ? "Unmute" : "Mute")
+        s.muted.toggle(); mixChanged(s)
+    }
 
     /// Az app kimenete: nil = minden aktív kimenet; egy eszköz = csak oda szól.
     func setOutput(_ s: MixerStrip, uid: String?) { setOutputs(s, uid.map { [$0] } ?? []) }
@@ -540,6 +602,8 @@ final class AppModel: ObservableObject {
     /// Az app kimenetei: üres = minden aktív kimenet; különben csak ezeken szól.
     /// Semmit nem kapcsol be/ki magától: a kikapcsolt eszközre kötött app ott csak akkor szól, ha a user bekapcsolja.
     func setOutputs(_ s: MixerStrip, _ uids: [String]) {
+        guard uids != s.outputs else { return }
+        recordUndo("Routing")
         s.outputs = uids
         var c = configs[s.key] ?? StripConfig()
         c.output = nil
@@ -777,6 +841,7 @@ final class AppModel: ObservableObject {
                 for slot in s.slots { detach(slot, from: s) }
                 let c = configs[s.key] ?? StripConfig()
                 s.fader = c.fader; s.pan = c.pan; s.muted = c.muted; s.solo = c.solo
+                if !s.hasChain { s.outputs = c.outputList }
                 await loadUnits(s)
             }
             rebuildGraph()
@@ -963,8 +1028,247 @@ final class AppModel: ObservableObject {
 
     private func hardwareChanged(_ sel: AudioObjectPropertySelector) {
         refreshDevices()
+        if isRunning, sel == kAudioDevicePropertyNominalSampleRate {
+            let rates = runningOutputs.compactMap { try? CA.get($0.id, kAudioDevicePropertyNominalSampleRate, initial: Float64(0)) }
+            if rates.contains(where: { $0 > 0 && abs($0 - tap.sampleRate) > 1 }) {
+                dlog("Mintavételi frekvencia változott (\(rates.map { Int($0) }) Hz, futó: \(Int(tap.sampleRate))) → újraindítás")
+                scheduleRestart(after: 0.5)
+            }
+            return
+        }
         // ha egy kimenet eltűnt / visszajött (pl. Bluetooth), az aggregate-et újra kell építeni
         if isRunning, activeOutputs.map(\.uid) != runningOutputs.map(\.uid) { scheduleRestart(after: 0.3) }
+    }
+
+    // MARK: - Megbízhatóság: alvás/ébredés, mintavételi frekvencia, elakadt hang
+
+    /// A futó kimeneti eszközök mintavételi frekvenciáját figyeljük (pl. Audio MIDI Setupban átállítják)
+    private var deviceListeners: [(AudioObjectID, AudioObjectPropertyListenerBlock)] = []
+
+    private func watchRunningDevices() {
+        unwatchRunningDevices()
+        for d in runningOutputs {
+            var addr = CA.address(kAudioDevicePropertyNominalSampleRate)
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                Task { @MainActor in self?.hardwareChanged(kAudioDevicePropertyNominalSampleRate) }
+            }
+            if AudioObjectAddPropertyListenerBlock(d.id, &addr, DispatchQueue.main, block) == noErr {
+                deviceListeners.append((d.id, block))
+            }
+        }
+    }
+
+    private func unwatchRunningDevices() {
+        for (id, block) in deviceListeners {
+            var addr = CA.address(kAudioDevicePropertyNominalSampleRate)
+            AudioObjectRemovePropertyListenerBlock(id, &addr, DispatchQueue.main, block)
+        }
+        deviceListeners = []
+    }
+
+    private func installPowerObservers() {
+        let nc = NSWorkspace.shared.notificationCenter
+        nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in dlog("Alvás") }
+        }
+        nc.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            // ébredés után az eszközök (főleg a Bluetooth) újra felállnak → a hangútvonalat újraépítjük
+            Task { @MainActor in
+                guard let self, self.isOn else { return }
+                dlog("Ébredés → újraindítás")
+                self.scheduleRestart(after: 2.0)
+            }
+        }
+    }
+
+    /// Mi akadályozza a hangot (a fejléc figyelmeztetése); nil = minden rendben
+    enum AudioProblem: Equatable {
+        case noPermission
+        case notRunning
+        case stalled
+
+        var title: String {
+            switch self {
+            case .noPermission: "No permission to capture audio"
+            case .notRunning: "Audio engine is not running"
+            case .stalled: "No audio is coming through"
+            }
+        }
+        var detail: String {
+            switch self {
+            case .noPermission:
+                "Conduit needs System Audio Recording access: System Settings → Privacy & Security → Screen & System Audio Recording."
+            case .notRunning: "Conduit is on, but the audio engine could not start. Try restarting it."
+            case .stalled: "An app is playing, but the audio engine is not processing it. Try restarting it."
+            }
+        }
+    }
+    @Published private(set) var audioProblem: AudioProblem?
+
+    private struct IOWatch {
+        var callbacks: Int
+        var since = Date()
+        var autoRestarted: Date?
+    }
+    private var ioWatch = IOWatch(callbacks: 0)
+    private var lastAutoRestart: Date?
+    private var permissionChecked = Date.distantPast
+    private var permissionDenied = false
+
+    /// Másodpercenként: van-e engedély, fut-e a motor, és ha egy app szól, halad-e az IO.
+    /// Ha az IO elakad, egyszer magától újraindít (ugyanazzal a bekötéssel); ha újra elakad, csak jelez.
+    private func checkHealth() {
+        guard isOn, !restoring else { setProblem(nil); return }
+        if Date().timeIntervalSince(permissionChecked) > 5 {
+            permissionChecked = Date()
+            permissionDenied = audioCapturePermissionStatus() == 1
+        }
+        if permissionDenied { setProblem(.noPermission); return }
+        guard isRunning else {
+            setProblem(pendingRestart == nil ? .notRunning : nil)
+            return
+        }
+        let n = core.callbacks
+        if n != ioWatch.callbacks {
+            ioWatch.callbacks = n
+            ioWatch.since = Date()
+            if audioProblem == .stalled { setProblem(nil) }
+            return
+        }
+        // csend: az IO csak akkor fut, ha szól valami – ha senki nem játszik le, ez nem hiba
+        guard mixerApps.contains(where: \.isPlaying) else { ioWatch.since = Date(); setProblem(nil); return }
+        guard Date().timeIntervalSince(ioWatch.since) > 3 else { return }
+        if lastAutoRestart.map({ Date().timeIntervalSince($0) > 60 }) ?? true {
+            lastAutoRestart = Date()
+            dlog("Az IO elakadt (\(n) ciklus), pedig szól app → újraindítás")
+            restartIfRunning()
+        } else {
+            setProblem(.stalled)
+        }
+    }
+
+    private func setProblem(_ p: AudioProblem?) {
+        if audioProblem != p {
+            audioProblem = p
+            if let p { dlog("Figyelmeztetés: \(p.title)") }
+        }
+    }
+
+    /// A figyelmeztetés „Restart” gombja
+    func restartAudio() {
+        guard isOn else { return }
+        dlog("Újraindítás (kézi)")
+        pendingRestart?.cancel()
+        stop()
+        start()
+        ioWatch = IOWatch(callbacks: core.callbacks)
+        setProblem(nil)
+    }
+
+    func openPrivacySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    // MARK: - Bekapcsolás: a mérők egyszer végigsöpörnek (mint egy analóg rack)
+
+    private func runBootSweep() {
+        guard isRunning else { return }
+        dlog("Bekapcsolási animáció")
+        bootDate = Date()
+        let steps = 12
+        for i in 1...steps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(i) * 0.03) { [weak self] in
+                guard let self, self.isRunning else { return }
+                let v = Float(i) / Float(steps)
+                self.core.peakL = max(self.core.peakL, v); self.core.peakR = max(self.core.peakR, v)
+                for t in 0..<RenderCore.maxTaps { self.core.tapPeaks[t] = max(self.core.tapPeaks[t], v * 0.9) }
+                for d in 0..<self.runningOutputs.count { self.core.outPeaks[d] = max(self.core.outPeaks[d], v) }
+            }
+        }
+    }
+
+    // MARK: - Visszavonás (⌘Z / ⇧⌘Z): bekötések, hangerő, némítás, kimenetek
+
+    private struct StripState: Equatable {
+        var outputs: [String]
+        var fader: Float
+        var muted: Bool
+    }
+    private struct MixState: Equatable {
+        var strips: [String: StripState]
+        var outputUID: String?
+        var extraOutputs: [String]
+    }
+    private var undoStack: [(name: String, state: MixState)] = []
+    private var redoStack: [(name: String, state: MixState)] = []
+    private var undoCoalesceKey: String?
+    private var undoCoalesceTime = Date.distantPast
+    private var applyingUndo = false
+    @Published private(set) var undoName: String?
+    @Published private(set) var redoName: String?
+
+    private func currentMixState() -> MixState {
+        var m: [String: StripState] = [:]
+        for (k, s) in store where !s.hasChain { m[k] = StripState(outputs: s.outputs, fader: s.fader, muted: s.muted) }
+        return MixState(strips: m, outputUID: outputUID, extraOutputs: extraOutputs)
+    }
+
+    /// A változtatás előtti állapot mentése. Az egymást gyorsan követő azonos lépések (fader húzás, görgetés) egy lépésnek számítanak.
+    private func recordUndo(_ name: String, coalesce key: String? = nil) {
+        guard !applyingUndo, !restoring else { return }
+        let now = Date()
+        defer { undoCoalesceKey = key; undoCoalesceTime = now }
+        if let key, key == undoCoalesceKey, now.timeIntervalSince(undoCoalesceTime) < 0.8 { return }
+        undoStack.append((name, currentMixState()))
+        if undoStack.count > 100 { undoStack.removeFirst() }
+        redoStack.removeAll()
+        updateUndoNames()
+    }
+
+    func undo() {
+        guard let e = undoStack.popLast() else { return }
+        redoStack.append((e.name, currentMixState()))
+        applyMixState(e.state)
+        updateUndoNames()
+    }
+
+    func redo() {
+        guard let e = redoStack.popLast() else { return }
+        undoStack.append((e.name, currentMixState()))
+        applyMixState(e.state)
+        updateUndoNames()
+    }
+
+    private func updateUndoNames() {
+        undoName = undoStack.last?.name
+        redoName = redoStack.last?.name
+        undoCoalesceKey = nil
+    }
+
+    private func applyMixState(_ st: MixState) {
+        applyingUndo = true
+        defer { applyingUndo = false }
+        var routing = false
+        for (k, v) in st.strips {
+            guard let s = store[k] else { continue }
+            var c = configs[k] ?? StripConfig()
+            if s.outputs != v.outputs {
+                s.outputs = v.outputs
+                c.output = nil; c.outputs = v.outputs
+                routing = true
+            }
+            s.fader = v.fader; s.muted = v.muted
+            c.fader = v.fader; c.muted = v.muted
+            configs[k] = c
+        }
+        applyMix()
+        if extraOutputs != st.extraOutputs { extraOutputs = st.extraOutputs }
+        if outputUID != st.outputUID { outputUID = st.outputUID }
+        activePresetName = nil
+        scheduleSave()
+        if routing { rebuildGraph() }
     }
 
     // MARK: - Élő adatok (szintmérők)
@@ -985,16 +1289,20 @@ final class AppModel: ObservableObject {
         live.outputLevels = [:]
     }
 
+    /// Nyitva van-e a menüsoros panel (akkor is kellenek az élő szintek)
+    var menuPanelVisible = false
     /// Látszik-e a fő ablak: ha nem, a szintmérők nem frissítik a felületet (nem fogyaszt CPU-t)
-    var mainWindowVisible = true {
+    var mainWindowVisible = false {
         didSet {
-            guard mainWindowVisible != oldValue, !mainWindowVisible else { return }
+            // a bekapcsolási animáció akkor fut, amikor először látszik is az ablak
+            if mainWindowVisible, bootWaiting { bootWaiting = false; runBootSweep() }
+            guard mainWindowVisible != oldValue, !mainWindowVisible, !menuPanelVisible else { return }
             live.left = 0; live.right = 0; live.stripLevels = [:]; live.outputLevels = [:]
         }
     }
 
     private func tickLive() {
-        guard mainWindowVisible else {
+        guard mainWindowVisible || menuPanelVisible else {
             core.peakL = 0; core.peakR = 0
             for t in 0..<RenderCore.maxTaps { core.tapPeaks[t] = 0 }
             for d in 0..<runningOutputs.count { core.outPeaks[d] = 0 }

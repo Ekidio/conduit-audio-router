@@ -89,6 +89,9 @@ struct FlowMap: View {
     @State private var dragPoint: CGPoint = .zero
 
     @State private var visible = true
+    /// Rámutatás: egy app (kulcs) vagy egy eszköz (UID) vonalai kiemelve, a többi elhalványul
+    @State private var hoverApp: String?
+    @State private var hoverDevice: String?
 
     /// Elöl a fő, utána a többi aktív, majd a kikapcsolt, végül az emlékezetben lévő (nem csatlakoztatott) eszközök
     private var devices: [FlowDevice] {
@@ -104,14 +107,21 @@ struct FlowMap: View {
             let layout = FlowLayout(size: geo.size, appKeys: model.strips.map(\.key), deviceUIDs: devs.map(\.uid))
             let target = dragKey == nil ? nil : hitTest(dragPoint, layout)
             let colors = FlowColors.assign(model.strips.map(\.key))
+            let allLinks = links(layout, colors)
+            let focus = dragKey == nil ? FlowFocus(app: hoverApp, device: hoverDevice, links: allLinks) : nil
             ZStack {
-                FlowLinks(live: model.live, links: links(layout, colors),
+                FlowLinks(live: model.live, links: allLinks, focus: focus, boot: model.bootDate, deviceRadius: layout.deviceRadius,
                           drag: dragLine(layout), dragColor: dragKey.flatMap { colors[$0] } ?? Studio.text,
                           dropTarget: target.flatMap { layout.devices[$0] }, visible: visible)
                 ForEach(model.strips) { s in
                     if let p = layout.apps[s.key] {
                         AppNode(strip: s, model: model, size: layout.appSize, routedName: routedName(s),
                                 color: colors[s.key] ?? Studio.blue)
+                            .opacity(focus?.dims(app: s.key) == true ? 0.4 : 1)
+                            .animation(.easeOut(duration: 0.15), value: focus?.dims(app: s.key))
+                            .onHover { h in
+                                if h { hoverApp = s.key } else if hoverApp == s.key { hoverApp = nil }
+                            }
                             .position(p)
                             .gesture(drag(for: s, layout))
                     }
@@ -119,8 +129,19 @@ struct FlowMap: View {
                 ForEach(devs) { d in
                     if let p = layout.devices[d.uid] {
                         DeviceNode(device: d, model: model, radius: layout.deviceRadius, highlighted: target == d.uid)
+                            .opacity(focus?.dims(device: d.uid) == true ? 0.4 : 1)
+                            .animation(.easeOut(duration: 0.15), value: focus?.dims(device: d.uid))
+                            .onHover { h in
+                                if h { hoverDevice = d.uid } else if hoverDevice == d.uid { hoverDevice = nil }
+                            }
                             .position(p)
                     }
+                }
+            }
+            .overlay {
+                if model.syncStart != nil {
+                    SyncSonar(model: model, devices: layout.devices,
+                              mic: CGPoint(x: (layout.appSize.width + 24 + geo.size.width - 72) / 2, y: (geo.size.height - 22) / 2))
                 }
             }
             .coordinateSpace(name: "flow")
@@ -150,6 +171,9 @@ struct FlowMap: View {
         var incoming: [String: [String]] = [:]
         for (s, uid) in pairs { incoming[uid, default: []].append(s.key) }
         let half = l.appSize.width / 2
+        // a hang útja kimenetenként: (eszköz késése + beállított késleltetés), felnagyítva, hogy látsszon
+        var travel: [String: Double] = [:]
+        for d in model.activeOutputs { travel[d.uid] = FlowTiming.travel(ms: model.arrivalMs(d)) }
         return pairs.compactMap { s, uid in
             guard let a = l.apps[s.key], let d = l.devices[uid], let list = incoming[uid],
                   let i = list.firstIndex(of: s.key) else { return nil }
@@ -159,7 +183,8 @@ struct FlowMap: View {
             let r = l.deviceRadius + 3
             return FlowLink(from: CGPoint(x: a.x + half, y: a.y),
                             to: CGPoint(x: d.x + r * cos(ang), y: d.y + r * sin(ang)),
-                            color: colors[s.key] ?? Studio.blue, key: s.key,
+                            color: colors[s.key] ?? Studio.blue, key: s.key, device: uid, center: d,
+                            travel: travel[uid] ?? 0.8,
                             active: !s.muted && model.isRunning && active.contains(uid))
         }
     }
@@ -207,12 +232,52 @@ private struct FlowLink {
     let to: CGPoint
     let color: Color
     let key: String
+    let device: String
+    /// az eszköz középpontja (a beérkezés hulláma innen indul)
+    let center: CGPoint
+    /// mennyi idő alatt ér oda a hang (s, felnagyítva)
+    let travel: Double
     let active: Bool
+}
+
+/// A „látható késés” időzítése: minden app ugyanakkor indít egy hangcsomagot minden kimenete felé,
+/// és az a kimenet teljes késésével (eszköz + késleltetés) arányos idő alatt ér oda.
+/// Szinkronban lévő kimeneteken a csomagok egyszerre érkeznek.
+enum FlowTiming {
+    static let period = 0.6
+    static func travel(ms: Double) -> Double { 0.7 + max(ms, 0) / 1000 * 3.5 }
+    /// Bekapcsoláskor a vonalak egyenként izzanak fel
+    static let bootLength = 1.8
+    static func bootReveal(_ index: Int, since: Double) -> Double {
+        min(max((since - 0.35 - Double(index) * 0.07) / 0.35, 0), 1)
+    }
+}
+
+/// Rámutatáskor: mely vonalak, appok és eszközök tartoznak a kiemelt apphoz / eszközhöz
+private struct FlowFocus: Equatable {
+    let app: String?
+    let device: String?
+    let apps: Set<String>
+    let devices: Set<String>
+
+    init?(app: String?, device: String?, links: [FlowLink]) {
+        guard app != nil || device != nil else { return nil }
+        self.app = app; self.device = device
+        let mine = links.filter { ($0.key == app) || ($0.device == device) }
+        apps = Set(mine.map(\.key)).union(app.map { [$0] } ?? [])
+        devices = Set(mine.map(\.device)).union(device.map { [$0] } ?? [])
+    }
+    func emphasizes(_ l: FlowLink) -> Bool { l.key == app || l.device == device }
+    func dims(app key: String) -> Bool { !apps.contains(key) }
+    func dims(device uid: String) -> Bool { !devices.contains(uid) }
 }
 
 private struct FlowLinks: View {
     @ObservedObject var live: LiveData
     let links: [FlowLink]
+    let focus: FlowFocus?
+    let boot: Date?
+    let deviceRadius: CGFloat
     let drag: (CGPoint, CGPoint)?
     let dragColor: Color
     let dropTarget: CGPoint?
@@ -222,6 +287,7 @@ private struct FlowLinks: View {
     private var paused: Bool {
         guard visible else { return true }
         if drag != nil || dropTarget != nil { return false }
+        if let boot, Date().timeIntervalSince(boot) < FlowTiming.bootLength { return false }
         return !links.contains { $0.active && (live.stripLevels[$0.key] ?? 0) > 0.0004 }
     }
 
@@ -229,24 +295,74 @@ private struct FlowLinks: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, _ in
-                for l in links {
-                    let path = curve(l.from, l.to)
+                // a kiemelt vonalak a többi fölé kerülnek
+                let ordered = focus.map { f in links.filter { !f.emphasizes($0) } + links.filter { f.emphasizes($0) } } ?? links
+                // (megállított idővonalnál a tl.date régi lehet, ezért a valódi időt nézzük)
+                let sinceBoot = boot.map { Date().timeIntervalSince($0) } ?? 99
+                var arrivals: [String: (CGPoint, Double, Color, CGFloat)] = [:]
+                for (i, l) in ordered.enumerated() {
+                    var path = curve(l.from, l.to)
+                    // bekapcsolás: a vonal az apptól az eszköz felé „befut”, a végén fényes pont
+                    if sinceBoot < FlowTiming.bootLength {
+                        let r = FlowTiming.bootReveal(i, since: sinceBoot)
+                        guard r > 0 else { continue }
+                        if r < 1 {
+                            path = path.trimmedPath(from: 0, to: r)
+                            let head = bezier(l.from, l.to, r)
+                            ctx.fill(Path(ellipseIn: CGRect(x: head.x - 4, y: head.y - 4, width: 8, height: 8)), with: .color(l.color))
+                            ctx.fill(Path(ellipseIn: CGRect(x: head.x - 9, y: head.y - 9, width: 18, height: 18)), with: .color(l.color.opacity(0.25)))
+                        } else if sinceBoot - 0.35 - Double(i) * 0.07 - 0.35 < 0.3 {
+                            // beérkezéskor egy felvillanás az eszköznél
+                            let f = (sinceBoot - 0.7 - Double(i) * 0.07) / 0.3
+                            let rr = deviceRadius + 2 + 16 * f
+                            ctx.stroke(Path(ellipseIn: CGRect(x: l.center.x - rr, y: l.center.y - rr, width: 2 * rr, height: 2 * rr)),
+                                       with: .color(l.color.opacity(0.6 * (1 - f))), lineWidth: 2)
+                        }
+                    }
                     let level = CGFloat(min(1, sqrt(Double(live.stripLevels[l.key] ?? 0))))
+                    let lit = focus?.emphasizes(l) ?? false
+                    var ctx = ctx
+                    if let focus, !focus.emphasizes(l) { ctx.opacity = 0.12 }
                     guard l.active else {
-                        ctx.stroke(path, with: .color(l.color.opacity(0.25)),
-                                   style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [3, 5]))
+                        ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.7 : 0.25)),
+                                   style: StrokeStyle(lineWidth: lit ? 1.8 : 1.2, lineCap: .round, dash: [3, 5]))
                         continue
                     }
-                    // sín
-                    ctx.stroke(path, with: .color(l.color.opacity(0.22 + 0.2 * level)), lineWidth: 2)
-                    // áramló hang: csak ha szól valami
-                    if level > 0.02 {
-                        ctx.stroke(path, with: .color(l.color.opacity(0.18 * level)),
-                                   style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                        ctx.stroke(path, with: .color(l.color.opacity(0.45 + 0.55 * level)),
-                                    style: StrokeStyle(lineWidth: 2.6 + 1.4 * level, lineCap: .round,
-                                                       dash: [2, 9], dashPhase: CGFloat(-t * 34)))
+                    if lit {
+                        ctx.stroke(path, with: .color(l.color.opacity(0.22)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     }
+                    // sín
+                    ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.75 : 0.22 + 0.2 * level)), lineWidth: lit ? 2.6 : 2)
+                    // áramló hang: hangcsomagok, amelyek a kimenet késésével arányos idő alatt érnek oda
+                    if level > 0.02 {
+                        ctx.stroke(path, with: .color(l.color.opacity(0.16 * level)),
+                                   style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        let P = FlowTiming.period, D = l.travel
+                        var k = (t / P).rounded(.down)
+                        while k * P > t - D {
+                            let f = (t - k * P) / D
+                            for (j, back) in [0.0, 0.035, 0.07].enumerated() where f - back > 0 {
+                                let p = bezier(l.from, l.to, f - back)
+                                let r = (1.8 + 2.4 * level) * CGFloat(1 - Double(j) * 0.28)
+                                ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)),
+                                         with: .color(l.color.opacity((0.55 + 0.45 * Double(level)) * (1 - Double(j) * 0.35))))
+                            }
+                            k -= 1
+                        }
+                        if focus == nil || lit {
+                            let old = arrivals[l.device]
+                            if old == nil || old!.3 < level { arrivals[l.device] = (l.center, D, l.color, level) }
+                        }
+                    }
+                }
+                // beérkezés: hullám az eszköz körül, amikor egy csomag odaér – szinkronban egyszerre lüktetnek
+                for (_, a) in arrivals {
+                    let (c, D, color, level) = a
+                    let ph = ((t - D).truncatingRemainder(dividingBy: FlowTiming.period) + FlowTiming.period)
+                        .truncatingRemainder(dividingBy: FlowTiming.period) / FlowTiming.period
+                    let rr = deviceRadius + 1 + 14 * ph
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - rr, y: c.y - rr, width: 2 * rr, height: 2 * rr)),
+                               with: .color(color.opacity(0.55 * (1 - ph) * Double(level))), lineWidth: 1.6)
                 }
                 if let (a, b) = drag {
                     let path = curve(a, b)
@@ -262,6 +378,16 @@ private struct FlowLinks: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// Pont a vonalon (ugyanaz a görbe, mint a curve-ben), f = 0…1
+    private func bezier(_ a: CGPoint, _ b: CGPoint, _ f: Double) -> CGPoint {
+        let dx = max(30, abs(b.x - a.x) * 0.5)
+        let c1 = CGPoint(x: a.x + dx, y: a.y), c2 = CGPoint(x: b.x - dx, y: b.y)
+        let u = 1 - f
+        let w0 = u * u * u, w1 = 3 * u * u * f, w2 = 3 * u * f * f, w3 = f * f * f
+        return CGPoint(x: w0 * a.x + w1 * c1.x + w2 * c2.x + w3 * b.x,
+                       y: w0 * a.y + w1 * c1.y + w2 * c2.y + w3 * b.y)
     }
 
     private func curve(_ a: CGPoint, _ b: CGPoint) -> Path {
@@ -524,7 +650,8 @@ struct WindowVisibilityReader: NSViewRepresentable {
             guard let w = window else { return }
             let nc = NotificationCenter.default
             for name in [NSWindow.didChangeOcclusionStateNotification, NSWindow.didMiniaturizeNotification,
-                         NSWindow.didDeminiaturizeNotification] {
+                         NSWindow.didDeminiaturizeNotification, NSWindow.didBecomeKeyNotification,
+                         NSWindow.didBecomeMainNotification] {
                 tokens.append(nc.addObserver(forName: name, object: w, queue: .main) { [weak self] _ in self?.report() })
             }
             tokens.append(nc.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -534,6 +661,10 @@ struct WindowVisibilityReader: NSViewRepresentable {
                 tokens.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.report() })
             }
             report()
+            // a nyitáskor az occlusion-értesítés hamarabb jöhet, mint ahogy feliratkoztunk → később újra megnézzük
+            for t in [0.2, 0.6, 1.5] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.report() }
+            }
         }
 
         private func report() {
@@ -543,5 +674,108 @@ struct WindowVisibilityReader: NSViewRepresentable {
         }
 
         deinit { tokens.forEach(NotificationCenter.default.removeObserver) }
+    }
+}
+
+// MARK: - Auto Sync: szonár
+
+/// Mérés közben: a mikrofon a térkép közepén, a kimenetek sorban „pingelnek” felé (amikor a teszt-hangjuk szól),
+/// a végén az eredmény (ms) felugrik az eszközöknél, és szinkronban egyszerre lüktetnek.
+private struct SyncSonar: View {
+    @ObservedObject var model: AppModel
+    let devices: [String: CGPoint]
+    let mic: CGPoint
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+            Canvas { ctx, size in
+                guard let start = model.syncStart else { return }
+                let t = tl.date.timeIntervalSince(start)
+                let result = model.syncResult
+                let failed = model.syncFailed
+                let end = (result?.date ?? failed).map { tl.date.timeIntervalSince($0) }
+                // fátyol
+                let fadeIn = min(t / 0.4, 1)
+                let fadeOut = end.map { max(0, min(1, (4.0 - $0) / 0.6)) } ?? 1
+                let a = fadeIn * fadeOut
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.black.opacity(0.45 * a)))
+                ctx.opacity = a
+
+                let uids = model.syncUIDs
+                var micFlash: (Color, Double)?
+                for (d, uid) in uids.enumerated() {
+                    guard let p = devices[uid] else { continue }
+                    let color = FlowColors.palette[(d * 3) % FlowColors.palette.count]
+                    let dist = hypot(mic.x - p.x, mic.y - p.y)
+                    let fire = 0.6 + Double(d) * SyncMeasure.spacing
+                    let dt = t - fire
+                    // a soron következő eszköz várakozik: halvány, lassan pulzáló gyűrű
+                    if dt < 0 && result == nil && failed == nil {
+                        let r = 30 + 3 * sin(t * 4)
+                        ctx.stroke(circle(p, r), with: .color(color.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+                    }
+                    // ping: három hullám indul a mikrofon felé
+                    let speed = dist / 0.55
+                    for w in 0..<3 {
+                        let wt = dt - Double(w) * 0.09
+                        guard wt > 0 else { continue }
+                        let r = CGFloat(wt) * speed
+                        guard r < dist + 10 else { continue }
+                        let fade = 1 - Double(r / (dist + 10))
+                        ctx.stroke(circle(p, r), with: .color(color.opacity(0.7 * fade)), lineWidth: 2 - CGFloat(w) * 0.5)
+                    }
+                    if dt > 0.55, dt < 1.0 { micFlash = (color, 1 - (dt - 0.55) / 0.45) }
+                    // eredmény: az eszköz relatív késése felugrik
+                    if let result, let ms = result.ms[uid] {
+                        let since = tl.date.timeIntervalSince(result.date) - Double(d) * 0.12
+                        if since > 0 {
+                            let pop = since < 0.25 ? 0.6 + 0.6 * (since / 0.25) : max(1, 1.2 - (since - 0.25) * 2)
+                            ctx.drawLayer { l in
+                                l.translateBy(x: p.x, y: p.y - 40)
+                                l.scaleBy(x: pop, y: pop)
+                                l.draw(Text(ms < 0.5 ? "0 ms" : String(format: "+%.0f ms", ms))
+                                        .font(DS.mono(11, bold: true)).foregroundColor(color), at: .zero)
+                            }
+                        }
+                    }
+                }
+                // a végén: szinkronban egyszerre lüktetnek
+                if let result {
+                    let since = tl.date.timeIntervalSince(result.date) - 0.5
+                    for k in 0..<3 {
+                        let ph = since - Double(k) * 0.5
+                        guard ph > 0, ph < 0.8 else { continue }
+                        for (_, uid) in uids.enumerated() {
+                            guard let p = devices[uid] else { continue }
+                            ctx.stroke(circle(p, 26 + 30 * ph), with: .color(Studio.green.opacity(0.7 * (1 - ph / 0.8))), lineWidth: 2)
+                        }
+                    }
+                }
+                // mikrofon
+                let base = failed != nil ? Studio.red : (result != nil ? Studio.green : Studio.text)
+                let breathe = 22 + 4 * sin(t * 3)
+                ctx.fill(circle(mic, 22), with: .color(Color(hex: 0x15171C)))
+                ctx.stroke(circle(mic, breathe), with: .color(base.opacity(0.35)), lineWidth: 1)
+                if let (c, f) = micFlash {
+                    ctx.fill(circle(mic, 22 + 10 * (1 - f)), with: .color(c.opacity(0.35 * f)))
+                    ctx.stroke(circle(mic, 22), with: .color(c.opacity(f)), lineWidth: 2.5)
+                } else {
+                    ctx.stroke(circle(mic, 22), with: .color(base.opacity(0.8)), lineWidth: 1.5)
+                }
+                let icon = failed != nil ? "exclamationmark" : (result != nil ? "checkmark" : "mic.fill")
+                var img = ctx.resolve(Image(systemName: icon))
+                img.shading = .color(base)
+                ctx.draw(img, in: CGRect(x: mic.x - 8, y: mic.y - 9, width: 16, height: 18))
+                let caption = failed != nil ? "COULD NOT MEASURE" : (result != nil ? "IN SYNC" : "LISTENING…")
+                ctx.draw(Text(caption).font(DS.font(9.5, .bold)).tracking(1.4).foregroundColor(base.opacity(0.9)),
+                         at: CGPoint(x: mic.x, y: mic.y + 36))
+            }
+        }
+        .allowsHitTesting(false)
+        .transition(.opacity)
+    }
+
+    private func circle(_ c: CGPoint, _ r: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
     }
 }

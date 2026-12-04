@@ -181,7 +181,10 @@ struct StudioBigKnob: View {
     @ObservedObject var live: LiveData
     var size: CGFloat = 250
     var defaultValue: Double = 0.5
+    /// bekapcsolás pillanata: az érték-ív egyszer körbefut, majd visszaáll (rack-indulás)
+    var boot: Date? = nil
     @State private var start: Double?
+    @State private var sweep: Double?
 
     private static let sweep = 0.75   // 270°
 
@@ -192,7 +195,7 @@ struct StudioBigKnob: View {
         ZStack {
             // külső pálya + zöld érték-ív
             arc(1, color: Color.black.opacity(0.45), width: 5, inset: 4)
-            arc(value, color: Studio.green, width: 5, inset: 4).shadow(color: Studio.green.opacity(0.8), radius: 5)
+            arc(sweep ?? value, color: Studio.green, width: 5, inset: 4).shadow(color: Studio.green.opacity(0.8), radius: 5)
             // belső pálya + kék szint-ív
             arc(1, color: Color.black.opacity(0.35), width: 3.5, inset: 22)
             arc(level, color: Studio.blue, width: 3.5, inset: 22).shadow(color: Studio.blue.opacity(0.9), radius: 6)
@@ -214,9 +217,11 @@ struct StudioBigKnob: View {
             Capsule().fill(Color(hex: 0xC9CDD4))
                 .frame(width: size * 0.08, height: 3)
                 .offset(x: size * 0.19)
-                .rotationEffect(.degrees(135 + 270 * value))
+                .rotationEffect(.degrees(135 + 270 * (sweep ?? value)))
         }
         .frame(width: size, height: size)
+        .onChange(of: boot) { _, b in if b != nil { runSweep() } }
+        .onAppear { if let boot, Date().timeIntervalSince(boot) < 0.5 { runSweep() } }
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 1)
             .onChanged { g in
@@ -226,6 +231,15 @@ struct StudioBigKnob: View {
             .onEnded { _ in start = nil })
         .simultaneousGesture(TapGesture(count: 2).onEnded { value = defaultValue })
         .onScrollWheel { dy in value = min(max(value + dy / 400, 0), 1) }
+    }
+
+    private func runSweep() {
+        sweep = 0
+        withAnimation(.easeOut(duration: 0.45)) { sweep = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { sweep = value }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { sweep = nil }
+        }
     }
 
     private func arc(_ t: Double, color: Color, width: CGFloat, inset: CGFloat) -> some View {

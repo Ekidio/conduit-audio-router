@@ -50,6 +50,45 @@ struct MainWindow: View {
 
 // MARK: - Fejléc: név, presetek, állapot
 
+/// Figyelmeztetés a fejlécben, ha nem megy át hang; kattintásra részletek és teendő
+struct AudioProblemBadge: View {
+    @ObservedObject var model: AppModel
+    let problem: AppModel.AudioProblem
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10, weight: .bold))
+                Text(problem.title.uppercased()).font(DS.font(9, .bold)).tracking(0.6).lineLimit(1)
+            }
+            .foregroundStyle(Color(hex: 0xFFB648))
+            .padding(.horizontal, 9).padding(.vertical, 5)
+            .background(Capsule().fill(Color(hex: 0xFFB648).opacity(0.12)))
+            .overlay(Capsule().strokeBorder(Color(hex: 0xFFB648).opacity(0.55), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help(problem.detail)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(problem.title).font(DS.font(12, .bold))
+                Text(problem.detail).font(DS.font(11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Spacer()
+                    if problem == .noPermission {
+                        Button("Open System Settings") { model.openPrivacySettings(); open = false }
+                    }
+                    Button("Restart Audio") { model.restartAudio(); open = false }
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(14)
+            .frame(width: 300)
+        }
+    }
+}
+
 struct StudioHeader: View {
     @ObservedObject var model: AppModel
     @Environment(\.openWindow) private var openWindow
@@ -74,7 +113,11 @@ struct StudioHeader: View {
                 .help("Save the whole setup as a preset (apps, outputs, effects)")
                 .popover(isPresented: $saving, arrowEdge: .bottom) { savePopover }
             Spacer(minLength: 16)
-            Text(status).font(DS.mono(9.5)).foregroundStyle(Studio.textSoft).lineLimit(1)
+            if let problem = model.audioProblem {
+                AudioProblemBadge(model: model, problem: problem)
+            } else {
+                Text(status).font(DS.mono(9.5)).foregroundStyle(Studio.textSoft).lineLimit(1)
+            }
             Button { openWindow(id: "about") } label: {
                 Image(systemName: "info").font(.system(size: 11, weight: .bold))
             }
@@ -168,7 +211,7 @@ struct MasterPanel: View {
                 .help(model.balance.magnitude < 0.01 ? "Balance: center" :
                       String(format: "Balance: %@ %d", model.balance < 0 ? "left" : "right", Int(abs(model.balance) * 100)))
                 StudioBigKnob(value: Binding(get: { model.mainVolume }, set: { model.setMainVolume($0) }),
-                              live: model.live, size: 184, defaultValue: 0.5)
+                              live: model.live, size: 184, defaultValue: 0.5, boot: model.bootDate)
                     .help("Main volume – for all outputs (F11/F12 too) · drag or scroll · double-click: 50%")
                 HStack(spacing: 8) {
                     Button("BOOST") { model.boost.toggle() }

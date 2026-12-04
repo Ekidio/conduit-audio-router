@@ -13,6 +13,12 @@
 - Beépített effekt nincs: bármilyen AU v2/v3 használható (pl. DAWEKI FX Bundle, EKIDIO RACK); a pluginok futó
   lejátszást látnak (host transport), így a mérőik is mérnek
 - Presetek (⌘1…⌘9, menüsor-panel), indítás bejelentkezéskor (csak menüsor), About panel
+- **Animációk:** a vonalakon hangcsomagok mennek, a kimenet teljes késésével (eszköz + késleltetés) arányos idő alatt
+  érnek oda – szinkronban egyszerre érkeznek; Auto Sync közben szonár a térképen; bekapcsoláskor „rack-indulás”;
+  rámutatásra egy app / eszköz vonalai kiemelve
+- **Menüsoros mini kezelő:** appok kimenet-gombokkal (be/ki, ALL), némítás, görgetéssel hangerő; kimenetek be/ki
+- **Visszavonás:** ⌘Z / ⇧⌘Z a bekötésekre, hangerőre, némításra, kimenetekre
+- **Megbízhatóság:** ébredés és mintavételi frekvencia váltás után újraindul; ha nem megy át hang, a fejléc jelez
 
 ![Conduit](docs/screenshot.png)
 
@@ -62,4 +68,4 @@ kimenetenként: (saját engine, vagy ha nincs, a fő keverék) → hangerő/bala
 - `MenuPanel.swift` – menüsor gyorspanel
 
 Fejlesztéshez: `SYSAU_OPEN_PLUGINS=1 build/Conduit.app/Contents/MacOS/Conduit` induláskor megnyitja a lánc
-plugin-ablakait. Diagnosztikai napló: `~/Library/Logs/SysAU.log` (és terminálból indítva stderr).
+plugin-ablakait; `SYSAU_SHOW_MENU=1` a menüsoros panelt külön ablakban is megnyitja. Diagnosztikai napló: `~/Library/Logs/SysAU.log` (és terminálból indítva stderr).
