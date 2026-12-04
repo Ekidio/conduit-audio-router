@@ -5,7 +5,7 @@ import SwiftUI
 /// A felület témája (Settings → Appearance). A választás a "theme" kulcson mentődik; a gyökérnézetek
 /// `.id(theme)`-mel újraépülnek, ezért a színek egyszerű statikus értékekként olvashatók (Studio.*, DS.*).
 enum AppTheme: String, CaseIterable, Identifiable {
-    case studio, crimson, aurora
+    case studio, silver, crimson, aurora
 
     var id: String { rawValue }
     static let storageKey = "theme"
@@ -13,6 +13,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .studio: "Studio"
+        case .silver: "Silver"
         case .crimson: "Crimson"
         case .aurora: "Aurora"
         }
@@ -21,6 +22,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .studio: "Slate panels, chrome knob, green and blue light"
+        case .silver: "Light gray panels, chrome knob, crisp blue and green"
         case .crimson: "Deep black, glowing red, dark metal knob"
         case .aurora: "Glass panels over a northern-lights glow"
         }
@@ -43,6 +45,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
     var palette: ThemePalette {
         switch self {
         case .studio: .studio
+        case .silver: .silver
         case .crimson: .crimson
         case .aurora: .aurora
         }
@@ -53,6 +56,8 @@ enum AppTheme: String, CaseIterable, Identifiable {
 struct ThemePalette {
     enum Backdrop { case plain, crimson, aurora }
 
+    /// világos téma (a rendszervezérlők, menük és szövegmezők világos megjelenéssel)
+    var isLight = false
     // ablak, panelek
     var window: Color
     var windowTop: Color
@@ -127,6 +132,30 @@ struct ThemePalette {
         menuBg: Color(hex: 0x6E7179), tileLight: Color(hex: 0xA3A6AD), tileDark: Color(hex: 0x484B52),
         pill: Color(hex: 0xDDDFE3), pillFill: Color(hex: 0xC3C6CB), pillSelected: Color(hex: 0x45484F),
         menuTrack: Color(hex: 0x878A92), ink: Color(hex: 0x26282D), accent: Color(hex: 0xC8622E))
+
+    static let silver = ThemePalette(
+        isLight: true,
+        window: Color(hex: 0xD3D6DB), windowTop: Color(hex: 0xE4E6EA), backdrop: .plain,
+        panelTop: Color(hex: 0xF3F4F6), panelBottom: Color(hex: 0xE4E6EA),
+        panelBorder: Color(hex: 0xFFFFFF),
+        recess: Color(hex: 0xD2D5DB), edge: Color(hex: 0xA7ACB5),
+        headerTop: Color(hex: 0xF0F1F4), headerBottom: Color(hex: 0xDFE2E6),
+        text: Color(hex: 0x24272D), textSoft: Color(hex: 0x6A707B),
+        green: Color(hex: 0x15A049), blue: Color(hex: 0x1C7ED6), red: Color(hex: 0xD8362F), amber: Color(hex: 0xC6870E),
+        title: Color(hex: 0x1C7ED6),
+        appColors: [0x1C7ED6, 0xD98E0B, 0xCF4590, 0x7656DE, 0x0EA597, 0xE2602A, 0x5E9E18, 0xD64545].map { Color(hex: $0) },
+        buttonTop: Color(hex: 0xFAFBFC), buttonBottom: Color(hex: 0xE0E3E7),
+        pillTop: Color(hex: 0xF8F9FA), pillBottom: Color(hex: 0xE3E6EA), ledOff: Color(hex: 0xBFC4CB),
+        powerFace: [Color(hex: 0xF6F7F9), Color(hex: 0xD6DAE0)], powerOff: Color(hex: 0x9EA4AD),
+        knobRing: [0xFFFFFF, 0x9DA1A9, 0xF0F1F3, 0x7E828A, 0xFFFFFF, 0xA9ADB5, 0xFFFFFF].map { Color(hex: $0) },
+        knobCap: [Color(hex: 0x3A3D44), Color(hex: 0x16181C)], pointer: Color(hex: 0xE6E8EC),
+        track: Color(hex: 0xBFC3CA), trackDim: Color(hex: 0xAFB4BC),
+        meter: [.init(color: Color(hex: 0x15A049), location: 0), .init(color: Color(hex: 0x2CC060), location: 0.72),
+                .init(color: Color(hex: 0xD4B21E), location: 0.86), .init(color: Color(hex: 0xD8362F), location: 1)],
+        menuBg: Color(hex: 0xCDD0D5), tileLight: Color(hex: 0xEDEEF1), tileDark: Color(hex: 0x4A4D54),
+        pill: Color(hex: 0xFFFFFF), pillFill: Color(hex: 0xD9DCE0), pillSelected: Color(hex: 0x3F4249),
+        menuTrack: Color(hex: 0xA9ADB5), ink: Color(hex: 0x24272D), accent: Color(hex: 0x1C7ED6),
+        tileBorder: Color(hex: 0xFFFFFF))
 
     static let crimson = ThemePalette(
         window: Color(hex: 0x080809), windowTop: Color(hex: 0x111113), backdrop: .crimson,
@@ -262,7 +291,8 @@ struct SettingsView: View {
             Text("Appearance").font(DS.font(15, .bold))
             Text("Choose how Conduit looks. The menu bar panel follows the theme too.")
                 .font(DS.font(11.5)).foregroundStyle(.secondary)
-            HStack(spacing: 14) {
+            LazyVGrid(columns: [GridItem(.fixed(180), spacing: 14), GridItem(.fixed(180), spacing: 14),
+                                GridItem(.fixed(180), spacing: 14)], alignment: .leading, spacing: 16) {
                 ForEach(AppTheme.allCases) { t in
                     ThemeCard(theme: t, selected: theme == t.rawValue) {
                         AppTheme.apply(t)

@@ -49,7 +49,7 @@ struct AboutView: View {
         .frame(width: 400)
         .background(ThemeBackdrop())
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, Studio.p.isLight ? .light : .dark)
     }
 
     private func feature(_ icon: String, _ text: String) -> some View {

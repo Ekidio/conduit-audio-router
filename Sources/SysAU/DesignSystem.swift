@@ -67,7 +67,7 @@ enum DS {
 /// Egyszínű ablakháttér (a korábbi csíkozás nélkül)
 struct StripedBackground: View {
     var body: some View {
-        if AppTheme.current == .studio { DS.bg.ignoresSafeArea() } else { ThemeBackdrop() }
+        if !AppTheme.current.palette.menuDark { DS.bg.ignoresSafeArea() } else { ThemeBackdrop() }
     }
 }
 

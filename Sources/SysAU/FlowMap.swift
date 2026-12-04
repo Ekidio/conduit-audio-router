@@ -297,6 +297,8 @@ private struct FlowLinks: View {
                 // a kiemelt vonalak a többi fölé kerülnek
                 let ordered = focus.map { f in links.filter { !f.emphasizes($0) } + links.filter { f.emphasizes($0) } } ?? links
                 // (megállított idővonalnál a tl.date régi lehet, ezért a valódi időt nézzük)
+                // világos témán a halvány vonalak erősebbek, hogy látsszanak
+                let dim: Double = Studio.p.isLight ? 2.4 : 1
                 let sinceBoot = boot.map { Date().timeIntervalSince($0) } ?? 99
                 var arrivals: [String: (CGPoint, Double, Color, CGFloat)] = [:]
                 for (i, l) in ordered.enumerated() {
@@ -323,7 +325,7 @@ private struct FlowLinks: View {
                     var ctx = ctx
                     if let focus, !focus.emphasizes(l) { ctx.opacity = 0.12 }
                     guard l.active else {
-                        ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.7 : 0.25)),
+                        ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.7 : 0.25 * dim)),
                                    style: StrokeStyle(lineWidth: lit ? 1.8 : 1.2, lineCap: .round, dash: [3, 5]))
                         continue
                     }
@@ -331,7 +333,7 @@ private struct FlowLinks: View {
                         ctx.stroke(path, with: .color(l.color.opacity(0.22)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     }
                     // sín
-                    ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.75 : 0.22 + 0.2 * level)), lineWidth: lit ? 2.6 : 2)
+                    ctx.stroke(path, with: .color(l.color.opacity(lit ? 0.75 : (0.22 + 0.2 * level) * dim)), lineWidth: lit ? 2.6 : 2)
                     // áramló hang: hangcsomagok, amelyek a kimenet késésével arányos idő alatt érnek oda
                     if level > 0.02 {
                         ctx.stroke(path, with: .color(l.color.opacity(0.16 * level)),

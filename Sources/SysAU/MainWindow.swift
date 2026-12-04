@@ -20,7 +20,7 @@ struct MainWindow: View {
         .background(ThemeBackdrop())
         .ignoresSafeArea()
         .font(DS.font(12))
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, Studio.p.isLight ? .light : .dark)
         .sheet(item: $picker) { t in
             EffectPickerSheet(components: model.components) { c in
                 picker = nil

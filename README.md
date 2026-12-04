@@ -17,7 +17,7 @@
   érnek oda – szinkronban egyszerre érkeznek; Auto Sync közben szonár a térképen; bekapcsoláskor „rack-indulás”;
   rámutatásra egy app / eszköz vonalai kiemelve
 - **Menüsoros mini kezelő:** appok kimenet-gombokkal (be/ki, ALL), némítás, görgetéssel hangerő; kimenetek be/ki
-- **Témák (Settings, ⌘, vagy a fejléc fogaskereke):** Studio, Crimson (fekete-piros), Aurora (üveges, északi fény,
+- **Témák (Settings, ⌘, vagy a fejléc fogaskereke):** Studio, Silver (világosszürke), Crimson (fekete-piros), Aurora (üveges, északi fény,
   spektrum, LED-mérő); a menüsoros panel is követi, váltáskor azonnal átvált
 - **Visszavonás:** ⌘Z / ⇧⌘Z a bekötésekre, hangerőre, némításra, kimenetekre
 - **Megbízhatóság:** ébredés és mintavételi frekvencia váltás után újraindul; ha nem megy át hang, a fejléc jelez
