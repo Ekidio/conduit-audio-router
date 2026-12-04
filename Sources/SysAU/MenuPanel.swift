@@ -117,8 +117,8 @@ struct MiniRouter: View {
                         }
                     }
                 }
-                .frame(maxHeight: 210)
-                .fixedSize(horizontal: false, vertical: model.strips.count <= 5)
+                .frame(maxHeight: 300)
+                .fixedSize(horizontal: false, vertical: model.strips.count <= 4)
                 Divider().overlay(DS.inkFaint.opacity(0.4))
                 TileLabel(text: "Outputs")
                 FlowChips(spacing: 5) {
@@ -135,39 +135,40 @@ private struct MiniAppRow: View {
     let color: Color
 
     var body: some View {
-        HStack(spacing: 7) {
-            Circle().fill(color).frame(width: 7, height: 7).shadow(color: color, radius: 2)
-            icon.frame(width: 16, height: 16)
-            VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 7) {
+                Circle().fill(color).frame(width: 7, height: 7).shadow(color: color, radius: 2)
+                icon.frame(width: 16, height: 16)
                 Text(strip.name).font(DS.font(11.5, .semibold)).foregroundStyle(strip.muted ? DS.inkFaint : DS.ink)
                     .lineLimit(1).truncationMode(.tail)
                 MiniLevel(live: model.live, key: strip.key, color: color)
+                    .frame(minWidth: 30, maxWidth: .infinity)
+                Text(Fmt.pct(Double(MixerStrip.gain(strip.fader))))
+                    .font(DS.mono(9, bold: true)).monospacedDigit().foregroundStyle(DS.inkSoft)
+                Button { model.toggleMute(strip) } label: {
+                    Text("M").font(DS.font(10, .bold))
+                        .foregroundStyle(strip.muted ? .white : DS.inkSoft)
+                        .frame(width: 22, height: 20)
+                        .background(Capsule().fill(strip.muted ? DS.red : DS.pill))
+                }
+                .buttonStyle(.plain)
+                .help(strip.muted ? "Unmute" : "Mute")
             }
-            .frame(width: 78, alignment: .leading)
-            ScrollView(.horizontal) {
-                HStack(spacing: 4) {
-                    chip("ALL", icon: nil, on: strip.outputs.isEmpty, implied: false, help: "Play on all active outputs") {
-                        model.setOutputs(strip, [])
-                    }
-                    ForEach(model.devices) { d in
-                        let routed = strip.outputs.contains(d.uid)
-                        chip(short(model.displayName(d.uid)), icon: d.symbol, on: routed,
-                             implied: strip.outputs.isEmpty && model.isActive(d),
-                             help: (routed ? "Stop playing on " : "Play on ") + model.displayName(d.uid)) {
-                            model.toggleAppOutput(strip, uid: d.uid)
-                        }
+            // minden kimenet-gomb látszik (sortöréssel), nem kell görgetni
+            FlowChips(spacing: 4) {
+                chip("ALL", icon: nil, on: strip.outputs.isEmpty, implied: false, help: "Play on all active outputs") {
+                    model.setOutputs(strip, [])
+                }
+                ForEach(model.devices) { d in
+                    let routed = strip.outputs.contains(d.uid)
+                    chip(short(model.displayName(d.uid)), icon: d.symbol, on: routed,
+                         implied: strip.outputs.isEmpty && model.isActive(d),
+                         help: (routed ? "Stop playing on " : "Play on ") + model.displayName(d.uid)) {
+                        model.toggleAppOutput(strip, uid: d.uid)
                     }
                 }
             }
-            .scrollIndicators(.never)
-            Button { model.toggleMute(strip) } label: {
-                Text("M").font(DS.font(10, .bold))
-                    .foregroundStyle(strip.muted ? .white : DS.inkSoft)
-                    .frame(width: 22, height: 20)
-                    .background(Capsule().fill(strip.muted ? DS.red : DS.pill))
-            }
-            .buttonStyle(.plain)
-            .help(strip.muted ? "Unmute" : "Mute")
+            .padding(.leading, 21)
         }
         .padding(.horizontal, 7).padding(.vertical, 5)
         .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.28)))
@@ -189,7 +190,7 @@ private struct MiniAppRow: View {
 
     private func short(_ name: String) -> String {
         let first = name.split(separator: " ").first.map(String.init) ?? name
-        return first.count > 9 ? String(first.prefix(8)) + "…" : first
+        return first.count > 12 ? String(first.prefix(11)) + "…" : first
     }
 
     private func chip(_ text: String, icon: String?, on: Bool, implied: Bool, help: String,
