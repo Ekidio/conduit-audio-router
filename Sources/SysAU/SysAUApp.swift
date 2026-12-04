@@ -45,7 +45,7 @@ struct SysAUApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        Window("SysAU", id: "main") {
+        Window("Conduit", id: "main") {
             MainWindow(model: delegate.model)
         }
         .windowStyle(.hiddenTitleBar)
@@ -54,7 +54,7 @@ struct SysAUApp: App {
         .restorationBehavior(.disabled)
         .commands { AboutCommand(model: delegate.model) }
 
-        Window("About SysAU", id: "about") {
+        Window("About Conduit", id: "about") {
             AboutView()
         }
         .windowStyle(.hiddenTitleBar)

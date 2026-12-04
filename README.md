@@ -1,27 +1,36 @@
-# SysAU
+# Conduit – Audio Router
 
-Ingyenes macOS-app (26+) a rendszerhanghoz – az eqMac, a SoundDesk és a SoundSource egyszerűbb keveréke:
+**EKIDIO SOUND** · ingyenes macOS-app (26+) a rendszerhanghoz. (A forráskód belső neve továbbra is `SysAU`.)
 
-- **Appok:** appenként hangerő, némítás és kimenet (minden kimenet / egy eszköz)
-- **Több kimenet egyszerre:** a fő keverék egyszerre szólhat pl. a beépített hangszórón, a fülhallgatón és egy
-  Bluetooth hangszórón; eszközönként késleltetés (0–1000 ms), szint és **saját AU effektlánc** (minden hangszóró
-  máshogy szól). **MÉRT SYNC:** minden kimenet sorban ad egy rövid zajlöketet, a Mac mikrofonja meghallgatja,
-  és ebből állítja be a késleltetéseket (utána a csúszkával finomítható)
+- **Útválasztás térképen (ROUTING / MAP):** minden app színes vonallal kötődik a kimenetekhez; húzással
+  „csak ide”, SHIFT + húzással még egy kimenet, üres helyre „mindenhol”. Menüből: All Outputs (minden ismert eszköz),
+  All Live Outputs (a most bekapcsoltak), No Output, vagy tetszőleges eszközök. Semmi nem kapcsol/köt át magától.
+- **Appok:** hangerő (görgetés a kockán), MUTE, élő szint; a hallgató appok bekötése megmarad
+- **Több kimenet egyszerre:** beépített, vezetékes és Bluetooth együtt; eszközönként késleltetés (0–1000 ms), szint és
+  **saját AU effektlánc**. **AUTO SYNC:** a Mac mikrofonjával méri a késéseket; a késések kimenet-kombinációnként
+  mentődnek. Eszközök átnevezhetők; a nem csatlakoztatott (emlékezetben lévő) eszközök is látszanak.
 - **Master:** fő hangerő (= macOS hangerő), BOOST 200%-ig, balansz, AU effektlánc
-- Beépített effekt nincs: bármilyen AU v2/v3 használható (pl. DAWEKI FX Bundle, EKIDIO RACK), presetek, menüsor-panel
+- Beépített effekt nincs: bármilyen AU v2/v3 használható (pl. DAWEKI FX Bundle, EKIDIO RACK); a pluginok futó
+  lejátszást látnak (host transport), így a mérőik is mérnek
+- Presetek (⌘1…⌘9, menüsor-panel), indítás bejelentkezéskor (csak menüsor), About panel
 
-![SysAU](docs/screenshot.png)
+![Conduit](docs/screenshot.png)
 
 ## Fordítás és futtatás
 
 ```bash
-./build.sh && open build/SysAU.app
+./build.sh && open build/Conduit.app
 ```
 
 Első bekapcsoláskor a macOS engedélyt kér a **rendszerhang-felvételhez**
 (Rendszerbeállítások → Adatvédelem és biztonság → Képernyő- és rendszerhang-felvétel).
-Ad-hoc aláírásnál minden újrafordítás után újra kérheti; ez saját fejlesztői tanúsítvánnyal megszűnik:
-`SIGN_IDENTITY="Apple Development: …" ./build.sh`
+Ad-hoc aláírásnál minden újrafordítás után újra kérheti; ez a `setup-signing.sh` által készített „SysAU Dev”
+tanúsítvánnyal vagy saját fejlesztői tanúsítvánnyal megszűnik: `SIGN_IDENTITY="Apple Development: …" ./build.sh`
+
+Kiadás (Developer ID aláírás, notarizálás, DMG): `release.sh` (a beállítás lépései a script elején).
+Ikon: `swift Tools/make_icon.swift && iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns`
+
+Azonosító: `hu.ekidio.SysAU` (a régi `local.sysau.SysAU` beállításait első induláskor átveszi).
 
 ## Működés
 
@@ -47,7 +56,10 @@ kimenetenként: (saját engine, vagy ha nincs, a fő keverék) → hangerő/bala
 - `SyncMeasure.swift` – mért szinkron: teszt-hangok + mikrofonfelvétel, beérkezés-keresés (zajszint fölötti energia)
 - `StudioStyle.swift` – a stúdiós komponensek: panelek, krómgombok, fénylő ívek, gombok, szintmérők, csúszka
 - `Resources/Fonts` – Bebas Neue, Plus Jakarta Sans, JetBrains Mono (OFL; `Tools/make_fonts.py` készíti a DAWEKI betűiből)
+- `FlowMap.swift` – útválasztási térkép (appok → eszközök, animált vonalak, húzás, nem csatlakoztatott eszközök)
+- `HostTransport.swift` – „mindig lejátszás” host transport a pluginoknak
+- `LoginItem.swift`, `AboutView.swift` – indítás bejelentkezéskor, About ablak, Presets menü
 - `MenuPanel.swift` – menüsor gyorspanel
 
-Fejlesztéshez: `SYSAU_OPEN_PLUGINS=1 build/SysAU.app/Contents/MacOS/SysAU` induláskor megnyitja a lánc
+Fejlesztéshez: `SYSAU_OPEN_PLUGINS=1 build/Conduit.app/Contents/MacOS/Conduit` induláskor megnyitja a lánc
 plugin-ablakait. Diagnosztikai napló: `~/Library/Logs/SysAU.log` (és terminálból indítva stderr).

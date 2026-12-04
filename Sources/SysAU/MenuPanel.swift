@@ -9,7 +9,7 @@ struct MenuPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    TileLabel(text: "SysAU", dark: true)
+                    TileLabel(text: "Conduit", dark: true)
                     Text(model.isRunning ? (model.currentOutput?.name ?? "") : "Off")
                         .font(DS.font(17, .light)).foregroundStyle(DS.onDark).lineLimit(1)
                 }

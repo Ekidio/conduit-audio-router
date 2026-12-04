@@ -5,11 +5,11 @@
     <key>CFBundleIdentifier</key>
     <string>hu.ekidio.SysAU</string>
     <key>CFBundleName</key>
-    <string>SysAU</string>
+    <string>Conduit</string>
     <key>CFBundleDisplayName</key>
-    <string>SysAU</string>
+    <string>Conduit</string>
     <key>CFBundleExecutable</key>
-    <string>SysAU</string>
+    <string>Conduit</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>NSHumanReadableCopyright</key>
@@ -27,9 +27,9 @@
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>NSAudioCaptureUsageDescription</key>
-    <string>SysAU routes system audio through Audio Unit effects and needs access to it.</string>
+    <string>Conduit routes system audio through Audio Unit effects and needs access to it.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>For Auto Sync, SysAU listens to the test clicks of your outputs with the microphone to calculate the delays. Nothing is recorded or saved.</string>
+    <string>For Auto Sync, Conduit listens to the test clicks of your outputs with the microphone to calculate the delays. Nothing is recorded or saved.</string>
     <key>ATSApplicationFontsPath</key>
     <string>Fonts</string>
 </dict>

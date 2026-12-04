@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Lefordítja a SysAU-t és .app bundle-t készít belőle: build/SysAU.app
+# Lefordítja az appot (Conduit – Audio Router; a forrás neve SysAU) és .app bundle-t készít: build/Conduit.app
 # Aláírás: SIGN_IDENTITY, ha meg van adva; különben a setup-signing.sh által készített "SysAU Dev"
 # (stabil aláírás → a macOS megjegyzi a hangfelvételi engedélyt); ha az sincs, ad-hoc ("-").
 set -euo pipefail
@@ -9,10 +9,10 @@ CONFIG=${CONFIG:-release}
 swift build -c "$CONFIG"
 BIN_DIR=$(swift build -c "$CONFIG" --show-bin-path)
 
-APP=build/SysAU.app
+APP=build/Conduit.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/SysAU" "$APP/Contents/MacOS/SysAU"
+cp "$BIN_DIR/SysAU" "$APP/Contents/MacOS/Conduit"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # Tools/make_icon.swift
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"   # a DAWEKI betűi (Tools/make_fonts.py), OFL

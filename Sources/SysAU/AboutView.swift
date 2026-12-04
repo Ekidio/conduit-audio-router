@@ -17,8 +17,8 @@ struct AboutView: View {
                     .font(.system(size: 54, weight: .regular))
                     .foregroundStyle(Studio.blue)
                     .shadow(color: Studio.blue.opacity(0.7), radius: 10)
-                GlowTitle(text: "SysAU", size: 30)
-                Text("EKIDIO SOUND").font(DS.font(9.5, .semibold)).tracking(2.6).foregroundStyle(Studio.textSoft)
+                GlowTitle(text: "Conduit", size: 30)
+                Text("AUDIO ROUTER").font(DS.font(9.5, .semibold)).tracking(2.6).foregroundStyle(Studio.textSoft)
                 Text(version).font(DS.mono(10)).foregroundStyle(Studio.textSoft.opacity(0.8)).padding(.top, 2)
             }
 
@@ -74,7 +74,7 @@ struct AboutCommand: Commands {
             }
         }
         CommandGroup(replacing: .appInfo) {
-            Button("About SysAU") {
+            Button("About Conduit") {
                 openWindow(id: "about")
                 NSApp.activate(ignoringOtherApps: true)
             }

@@ -59,8 +59,8 @@ struct StudioHeader: View {
     var body: some View {
         HStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                GlowTitle(text: "SysAU", size: 19)
-                Text("EKIDIO SOUND").font(DS.font(8.5, .semibold)).tracking(2.2).foregroundStyle(Studio.textSoft)
+                GlowTitle(text: "Conduit", size: 19)
+                Text("AUDIO ROUTER").font(DS.font(8.5, .semibold)).tracking(2.2).foregroundStyle(Studio.textSoft)
             }
             .fixedSize()
             Spacer(minLength: 16)
@@ -79,9 +79,9 @@ struct StudioHeader: View {
                 Image(systemName: "info").font(.system(size: 11, weight: .bold))
             }
             .buttonStyle(StudioButtonStyle(compact: true))
-            .help("About SysAU")
+            .help("About Conduit")
             StudioPowerButton(on: model.isOn, size: 28) { model.isOn.toggle() }
-                .help(model.isOn ? "Turn SysAU off" : "Turn SysAU on")
+                .help(model.isOn ? "Turn Conduit off" : "Turn Conduit on")
         }
         .padding(.leading, 86).padding(.trailing, 12)
         .frame(height: 44)

@@ -334,7 +334,7 @@ final class SystemAudioTap {
 
     private func makeTap(_ desc: CATapDescription) throws {
         desc.uuid = UUID()
-        desc.name = "SysAU tap \(tapIDs.count)"
+        desc.name = "Conduit tap \(tapIDs.count)"
         desc.isPrivate = true
         desc.muteBehavior = .muted
         var id = AudioObjectID(kAudioObjectUnknown)
@@ -349,7 +349,7 @@ final class SystemAudioTap {
             i == 0 ? [kAudioSubDeviceUIDKey: uid] : [kAudioSubDeviceUIDKey: uid, kAudioSubDeviceDriftCompensationKey: true]
         }
         let description: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "SysAU",
+            kAudioAggregateDeviceNameKey: "Conduit",
             kAudioAggregateDeviceUIDKey: "hu.ekidio.sysau.aggregate.\(UUID().uuidString)",
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,
