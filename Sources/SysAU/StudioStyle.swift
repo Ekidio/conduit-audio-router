@@ -2,18 +2,21 @@ import SwiftUI
 
 // MARK: - Stúdiós monitor-kontroller stílus: palaszürke panelek, krómgyűrűs gomb, fénylő ívek, szögletes gombok
 
+/// A színek a választott témából jönnek (Theme.swift)
 enum Studio {
-    static let window = Color(hex: 0x15181E)
-    static let panelTop = Color(hex: 0x2F3440)
-    static let panelBottom = Color(hex: 0x242832)
-    static let recess = Color(hex: 0x1B1E25)
-    static let edge = Color(hex: 0x0C0E12)
-    static let text = Color(hex: 0xD3D7DF)
-    static let textSoft = Color(hex: 0x8C93A0)
-    static let green = Color(hex: 0x23C25A)
-    static let blue = Color(hex: 0x4AAEFF)
-    static let red = Color(hex: 0xE5413A)
-    static let amber = Color(hex: 0xE7B23C)
+    static var p: ThemePalette { AppTheme.current.palette }
+    static var window: Color { p.window }
+    static var panelTop: Color { p.panelTop }
+    static var panelBottom: Color { p.panelBottom }
+    static var recess: Color { p.recess }
+    static var edge: Color { p.edge }
+    static var text: Color { p.text }
+    static var textSoft: Color { p.textSoft }
+    static var green: Color { p.green }
+    static var blue: Color { p.blue }
+    static var red: Color { p.red }
+    static var amber: Color { p.amber }
+    static var title: Color { p.title }
 }
 
 /// Determinisztikus álvéletlen (textúrák, teszt-hangok zajmintái)
@@ -37,10 +40,13 @@ struct StudioPanel<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(LinearGradient(colors: [Studio.panelTop, Studio.panelBottom], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [Studio.panelTop.opacity(Studio.p.panelOpacity),
+                                                  Studio.panelBottom.opacity(Studio.p.panelOpacity)], startPoint: .top, endPoint: .bottom))
+                    .background(Studio.p.panelOpacity < 1 ? AnyView(RoundedRectangle(cornerRadius: 12).fill(.ultraThinMaterial).opacity(0.35)) : AnyView(EmptyView()))
                     .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
             )
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Studio.edge, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder((Studio.p.panelBorder ?? .clear).opacity(0.55), lineWidth: 1))
             .overlay(RoundedRectangle(cornerRadius: 12).inset(by: 1)
                 .strokeBorder(LinearGradient(colors: [.white.opacity(0.09), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
     }
@@ -75,9 +81,9 @@ struct StudioLabel: View {
 struct GlowTitle: View {
     let text: String
     var size: CGFloat = 26
-    var color: Color = Studio.blue
+    var color: Color = Studio.title
     var body: some View {
-        Text(text).font(DS.font(size, .medium)).tracking(0.5)
+        Text(Studio.p.titleUppercase ? text.uppercased() : text).font(DS.font(size, .medium)).tracking(Studio.p.titleUppercase ? 1.5 : 0.5)
             .foregroundStyle(LinearGradient(colors: [color.opacity(0.95), color.opacity(0.7)], startPoint: .top, endPoint: .bottom))
             .shadow(color: color.opacity(0.7), radius: 6)
     }
@@ -102,8 +108,8 @@ struct StudioButtonStyle: ButtonStyle {
             .fixedSize()
             .frame(height: h)
             .background(RoundedRectangle(cornerRadius: 4)
-                .fill(LinearGradient(colors: configuration.isPressed ? [Color(hex: 0x1B1E23), Color(hex: 0x23262C)]
-                                                                      : [Color(hex: 0x30343C), Color(hex: 0x202329)],
+                .fill(LinearGradient(colors: configuration.isPressed ? [Studio.p.buttonBottom, Studio.p.buttonTop.opacity(0.8)]
+                                                                      : [Studio.p.buttonTop, Studio.p.buttonBottom],
                                      startPoint: .top, endPoint: .bottom)))
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(active ? tint.opacity(0.7) : Studio.edge, lineWidth: 1))
             .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 3).padding(.top, 1) }
@@ -128,7 +134,7 @@ struct StudioPill: View {
         .foregroundStyle(Studio.text)
         .padding(.horizontal, 10)
         .frame(maxWidth: maxWidth, minHeight: 24)
-        .background(Capsule().fill(LinearGradient(colors: [Color(hex: 0x262A32), Color(hex: 0x1A1D23)], startPoint: .top, endPoint: .bottom)))
+        .background(Capsule().fill(LinearGradient(colors: [Studio.p.pillTop, Studio.p.pillBottom], startPoint: .top, endPoint: .bottom)))
         .overlay(Capsule().strokeBorder(Studio.edge, lineWidth: 1))
         .overlay(Capsule().inset(by: 1).strokeBorder(.white.opacity(0.05), lineWidth: 1))
         .contentShape(Capsule())
@@ -143,7 +149,7 @@ struct StudioLED: View {
         Circle()
             .fill(on ? AnyShapeStyle(RadialGradient(colors: [.white.opacity(0.9), color, color.opacity(0.6)],
                                                     center: UnitPoint(x: 0.4, y: 0.35), startRadius: 0, endRadius: size * 0.6))
-                     : AnyShapeStyle(Color(hex: 0x111317)))
+                     : AnyShapeStyle(Studio.p.ledOff))
             .frame(width: size, height: size)
             .overlay(Circle().strokeBorder(.black.opacity(0.6), lineWidth: 0.5))
             .shadow(color: on ? color.opacity(0.9) : .clear, radius: 4)
@@ -159,12 +165,12 @@ struct StudioPowerButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(RadialGradient(colors: [Color(hex: 0x273548), Color(hex: 0x10151C)], center: .center, startRadius: 0, endRadius: size / 2))
+                Circle().fill(RadialGradient(colors: Studio.p.powerFace, center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Studio.edge, lineWidth: 2)
-                Circle().inset(by: 5).strokeBorder(on ? Studio.blue : Color(hex: 0x3A404B), lineWidth: 2)
+                Circle().inset(by: 5).strokeBorder(on ? Studio.blue : Studio.p.powerOff, lineWidth: 2)
                     .shadow(color: on ? Studio.blue : .clear, radius: 6)
                 Image(systemName: "power").font(.system(size: size * 0.32, weight: .semibold))
-                    .foregroundStyle(on ? Studio.blue : Color(hex: 0x5B6270))
+                    .foregroundStyle(on ? Studio.blue : Studio.p.powerOff.opacity(1.4))
                     .shadow(color: on ? Studio.blue.opacity(0.9) : .clear, radius: 5)
             }
             .frame(width: size, height: size)
@@ -200,21 +206,28 @@ struct StudioBigKnob: View {
             arc(1, color: Color.black.opacity(0.35), width: 3.5, inset: 22)
             arc(level, color: Studio.blue, width: 3.5, inset: 22).shadow(color: Studio.blue.opacity(0.9), radius: 6)
                 .animation(.linear(duration: 0.05), value: level)
+            // téma-fény a gomb körül (Crimson, Aurora)
+            if let glow = Studio.p.knobGlow {
+                Circle().fill(RadialGradient(colors: [glow.opacity(0.28 + 0.3 * level), .clear], center: .center,
+                                             startRadius: size * 0.28, endRadius: size * 0.42))
+                    .frame(width: size * 0.86, height: size * 0.86)
+                    .animation(.linear(duration: 0.08), value: level)
+            }
             // krómgyűrű
             Circle()
-                .fill(AngularGradient(colors: [Color(hex: 0xF4F5F7), Color(hex: 0x8D9199), Color(hex: 0xE6E8EC), Color(hex: 0x6E727A),
-                                               Color(hex: 0xF4F5F7), Color(hex: 0x9A9EA6), Color(hex: 0xF4F5F7)], center: .center))
+                .fill(AngularGradient(colors: Studio.p.knobRing, center: .center))
                 .frame(width: size * 0.64, height: size * 0.64)
                 .overlay(Circle().strokeBorder(.black.opacity(0.5), lineWidth: 1))
                 .shadow(color: .black.opacity(0.7), radius: 12, y: 8)
             // fekete sapka
             Circle()
-                .fill(RadialGradient(colors: [Color(hex: 0x2C2F35), Color(hex: 0x121316)], center: UnitPoint(x: 0.45, y: 0.35),
+                .fill(RadialGradient(colors: Studio.p.knobCap, center: UnitPoint(x: 0.45, y: 0.35),
                                      startRadius: 0, endRadius: size * 0.3))
                 .frame(width: size * 0.52, height: size * 0.52)
                 .overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.12), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom), lineWidth: 1.5))
             // mutató
-            Capsule().fill(Color(hex: 0xC9CDD4))
+            Capsule().fill(Studio.p.pointer)
+                .shadow(color: Studio.p.knobGlow.map { $0.opacity(0.9) } ?? .clear, radius: 4)
                 .frame(width: size * 0.08, height: 3)
                 .offset(x: size * 0.19)
                 .rotationEffect(.degrees(135 + 270 * (sweep ?? value)))
@@ -263,12 +276,12 @@ struct StudioSmallKnob: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(AngularGradient(colors: [Color(hex: 0xF0F1F3), Color(hex: 0x7E828A), Color(hex: 0xE2E4E8), Color(hex: 0x6A6E76), Color(hex: 0xF0F1F3)], center: .center))
+                .fill(AngularGradient(colors: Studio.p.knobRing, center: .center))
                 .frame(width: size, height: size)
             Circle()
-                .fill(RadialGradient(colors: [Color(hex: 0x2C2F35), Color(hex: 0x121316)], center: .center, startRadius: 0, endRadius: size * 0.35))
+                .fill(RadialGradient(colors: Studio.p.knobCap, center: .center, startRadius: 0, endRadius: size * 0.35))
                 .frame(width: size * 0.62, height: size * 0.62)
-            Capsule().fill(Color(hex: 0xC9CDD4)).frame(width: size * 0.16, height: 2).offset(x: size * 0.22)
+            Capsule().fill(Studio.p.pointer).frame(width: size * 0.16, height: 2).offset(x: size * 0.22)
                 .rotationEffect(.degrees(135 + 270 * t))
         }
         .frame(width: size, height: size)
@@ -335,11 +348,23 @@ struct StudioBar: View {
         let t = min(max((db + 60) / 60, 0), 1)
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: 0x0D0F13))
-                LinearGradient(stops: [.init(color: Color(hex: 0x1FAE4E), location: 0), .init(color: Color(hex: 0x37D266), location: 0.72),
-                                       .init(color: Color(hex: 0xD7C434), location: 0.86), .init(color: Color(hex: 0xE5413A), location: 1)],
-                               startPoint: .leading, endPoint: .trailing)
-                    .mask(alignment: .leading) { Rectangle().frame(width: max(geo.size.width * t, 0)) }
+                RoundedRectangle(cornerRadius: 1.5).fill(Studio.p.track)
+                if Studio.p.segmentedMeter {
+                    // LED-szegmensek (Aurora): a halvány sor mindig látszik, a világítók a szintig
+                    let n = max(Int(geo.size.width / 5), 8)
+                    let seg = geo.size.width / CGFloat(n)
+                    LinearGradient(stops: Studio.p.meter, startPoint: .leading, endPoint: .trailing)
+                        .opacity(0.16)
+                        .mask(HStack(spacing: 0) { ForEach(0..<n, id: \.self) { _ in Rectangle().padding(.trailing, seg * 0.3) } })
+                    LinearGradient(stops: Studio.p.meter, startPoint: .leading, endPoint: .trailing)
+                        .mask(HStack(spacing: 0) { ForEach(0..<n, id: \.self) { _ in Rectangle().padding(.trailing, seg * 0.3) } })
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(seg * (CGFloat(n) * CGFloat(t)).rounded(.up), 0)) }
+                        .shadow(color: Studio.green.opacity(0.5), radius: 2)
+                } else {
+                    LinearGradient(stops: Studio.p.meter, startPoint: .leading, endPoint: .trailing)
+                        .mask(alignment: .leading) { Rectangle().frame(width: max(geo.size.width * t, 0)) }
+                        .shadow(color: Studio.p.knobGlow.map { $0.opacity(0.6) } ?? .clear, radius: 3)
+                }
             }
         }
         .frame(height: height)
@@ -362,14 +387,14 @@ struct StudioSlider: View {
             let w = geo.size.width, knob: CGFloat = 12
             let x = knob / 2 + CGFloat(min(max(t, 0), 1)) * (w - knob)
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(hex: 0x0D0F13)).frame(height: 3)
+                Capsule().fill(Studio.p.track).frame(height: 3)
                     .overlay(Capsule().strokeBorder(.white.opacity(0.05), lineWidth: 0.5))
-                Capsule().fill(dimmed ? Color(hex: 0x4A505B) : tint).frame(width: max(x, 0), height: 3)
+                Capsule().fill(dimmed ? Studio.p.trackDim : tint).frame(width: max(x, 0), height: 3)
                     .shadow(color: dimmed ? .clear : tint.opacity(0.6), radius: 3)
                 Circle()
-                    .fill(AngularGradient(colors: [Color(hex: 0xF2F3F5), Color(hex: 0x8A8E96), Color(hex: 0xE4E6EA), Color(hex: 0x767A82), Color(hex: 0xF2F3F5)], center: .center))
+                    .fill(AngularGradient(colors: Studio.p.knobRing, center: .center))
                     .frame(width: knob, height: knob)
-                    .overlay(Circle().inset(by: 3.5).fill(Color(hex: 0x1A1C20)))
+                    .overlay(Circle().inset(by: 3.5).fill(Studio.p.knobCap.last ?? .black))
                     .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
                     .offset(x: x - knob / 2)
             }

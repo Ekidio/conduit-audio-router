@@ -82,7 +82,7 @@ struct MenuPanel: View {
         .padding(16)
         .frame(width: 360)
         .background(StripedBackground())
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, AppTheme.current.palette.menuDark ? .dark : .light)
         .onAppear { model.refreshDevices(); model.menuPanelVisible = true }
         .onDisappear { model.menuPanelVisible = false }
     }
@@ -171,7 +171,7 @@ private struct MiniAppRow: View {
             .padding(.leading, 21)
         }
         .padding(.horizontal, 7).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(0.28)))
+        .background(RoundedRectangle(cornerRadius: 9).fill(Color.white.opacity(AppTheme.current.palette.menuDark ? 0.06 : 0.28)))
         .opacity(strip.muted ? 0.7 : 1)
         .contentShape(Rectangle())
         .onScrollWheel { dy in model.setFader(strip, strip.fader + Float(dy / 400)) }
@@ -239,11 +239,12 @@ private struct MiniOutputDot: View {
     @ObservedObject var live: LiveData
     let uid: String
     let active: Bool
+    private var dot: Color { AppTheme.current == .studio ? Color(hex: 0x4BE07A) : Studio.green }
     var body: some View {
         let l = Double(min(1, sqrt(live.outputLevels[uid] ?? 0)))
-        Circle().fill(active ? Color(hex: 0x4BE07A).opacity(0.35 + 0.65 * l) : DS.inkFaint)
+        Circle().fill(active ? dot.opacity(0.35 + 0.65 * l) : DS.inkFaint)
             .frame(width: 7, height: 7)
-            .shadow(color: active ? Color(hex: 0x4BE07A).opacity(l) : .clear, radius: 3)
+            .shadow(color: active ? dot.opacity(l) : .clear, radius: 3)
     }
 }
 

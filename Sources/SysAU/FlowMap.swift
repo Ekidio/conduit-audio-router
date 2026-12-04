@@ -62,12 +62,11 @@ private struct FlowLayout {
 
 /// Appok saját színe (stabil: a kulcsból számolva, nem a sorrendből)
 enum FlowColors {
-    static let palette: [Color] = [
-        Color(hex: 0x4AAEFF), Color(hex: 0xE7B23C), Color(hex: 0xE45FA8), Color(hex: 0x9B7BFF),
-        Color(hex: 0x2FD1C5), Color(hex: 0xFF8A3D), Color(hex: 0xB5E04A), Color(hex: 0xFF5D5D),
-    ]
+    /// a téma app-színei
+    static var palette: [Color] { Studio.p.appColors }
     /// Kulcsonként szín: a kulcs hash-e szerinti szín, ütközésnél a következő szabad
     static func assign(_ keys: [String]) -> [String: Color] {
+        let palette = palette
         var used = Set<Int>(), out: [String: Color] = [:]
         for k in keys {
             var h: UInt32 = 2166136261
@@ -754,7 +753,7 @@ private struct SyncSonar: View {
                 // mikrofon
                 let base = failed != nil ? Studio.red : (result != nil ? Studio.green : Studio.text)
                 let breathe = 22 + 4 * sin(t * 3)
-                ctx.fill(circle(mic, 22), with: .color(Color(hex: 0x15171C)))
+                ctx.fill(circle(mic, 22), with: .color(Studio.recess))
                 ctx.stroke(circle(mic, breathe), with: .color(base.opacity(0.35)), lineWidth: 1)
                 if let (c, f) = micFlash {
                     ctx.fill(circle(mic, 22 + 10 * (1 - f)), with: .color(c.opacity(0.35 * f)))

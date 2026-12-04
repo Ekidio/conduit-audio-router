@@ -17,7 +17,7 @@ struct MainWindow: View {
             }
             .padding(10)
         }
-        .background(LinearGradient(colors: [Color(hex: 0x1C2028), Studio.window], startPoint: .top, endPoint: .bottom))
+        .background(ThemeBackdrop())
         .ignoresSafeArea()
         .font(DS.font(12))
         .environment(\.colorScheme, .dark)
@@ -123,12 +123,18 @@ struct StudioHeader: View {
             }
             .buttonStyle(StudioButtonStyle(compact: true))
             .help("About Conduit")
+            SettingsLink {
+                Image(systemName: "gearshape").font(.system(size: 11, weight: .bold))
+            }
+            .buttonStyle(StudioButtonStyle(compact: true))
+            .help("Settings – themes (⌘,)")
             StudioPowerButton(on: model.isOn, size: 28) { model.isOn.toggle() }
                 .help(model.isOn ? "Turn Conduit off" : "Turn Conduit on")
         }
         .padding(.leading, 86).padding(.trailing, 12)
         .frame(height: 44)
-        .background(LinearGradient(colors: [Color(hex: 0x262A33), Color(hex: 0x1D2028)], startPoint: .top, endPoint: .bottom))
+        .background(LinearGradient(colors: [Studio.p.headerTop.opacity(Studio.p.panelOpacity < 1 ? 0.7 : 1),
+                                            Studio.p.headerBottom.opacity(Studio.p.panelOpacity < 1 ? 0.7 : 1)], startPoint: .top, endPoint: .bottom))
         .overlay(alignment: .bottom) { Rectangle().fill(Studio.edge).frame(height: 1) }
     }
 
@@ -204,6 +210,9 @@ struct MasterPanel: View {
                     outPill
                 }
                 Spacer(minLength: 0)
+                if Studio.p.spectrum {
+                    SpectrumBars(live: model.live).frame(height: 38).padding(.horizontal, 14)
+                }
                 VStack(spacing: 3) {
                     StudioSmallKnob(value: $model.balance, size: 30)
                     StudioLabel(text: "BAL", size: 7.5)

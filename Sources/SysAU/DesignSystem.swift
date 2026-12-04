@@ -2,37 +2,42 @@ import SwiftUI
 
 /// Monokróm, hűvös szürke "widget" dizájn: lekerekített csempék, kapszula vezérlők, kerek ikongombok.
 enum DS {
+    // a menüsoros panel színei a témából (Theme.swift)
+    private static var p: ThemePalette { AppTheme.current.palette }
     // háttér és csempék
-    static let bg = Color(hex: 0x6E7179)
-    static let tileLight = Color(hex: 0xA3A6AD)
-    static let tileDark = Color(hex: 0x484B52)
+    static var bg: Color { p.menuBg }
+    static var tileLight: Color { p.tileLight }
+    static var tileDark: Color { p.tileDark }
 
     // kapszulák, gombok
-    static let pill = Color(hex: 0xDDDFE3)
-    static let pillFill = Color(hex: 0xC3C6CB)
-    static let knob = Color(hex: 0x45484F)
-    static let track = Color(hex: 0x878A92)
+    static var pill: Color { p.pill }
+    static var pillFill: Color { p.pillFill }
+    static var knob: Color { p.pillSelected }
+    static var track: Color { p.menuTrack }
     static let iconTile = Color(hex: 0x7A7D85)
     static let badge = Color(hex: 0x1C1D20)
 
     // szöveg
-    static let ink = Color(hex: 0x26282D)
-    static let inkSoft = Color(hex: 0x26282D).opacity(0.6)
-    static let inkFaint = Color(hex: 0x26282D).opacity(0.38)
+    static var ink: Color { p.ink }
+    static var inkSoft: Color { p.ink.opacity(0.6) }
+    static var inkFaint: Color { p.ink.opacity(0.38) }
     static let onDark = Color.white
     static let onDarkSoft = Color.white.opacity(0.72)
 
     // színek a szürke alapon
-    static let accent = Color(hex: 0xC8622E)          // narancs: be / aktív
+    static var accent: Color { p.accent }
     static let palette: [Color] = [0xC4513F, 0xC86A2C, 0xBF962E, 0x7F9A3A, 0x3F8F63, 0x2F8A88,
                                    0x3A78A8, 0x4F5FA8, 0x6E55A0, 0x9A4C8E, 0xB2546E, 0x9A7A55].map { Color(hex: $0) }
     static let green = Color(hex: 0x3F8F63)
     static let blue = Color(hex: 0x3A78A8)
     static let violet = Color(hex: 0x6E55A0)
     static let rose = Color(hex: 0xB2546E)
-    static let red = Color(hex: 0xC4473F)
-    static let meter = LinearGradient(colors: [Color(hex: 0x3F8F63), Color(hex: 0xBF962E), Color(hex: 0xC4473F)],
-                                      startPoint: .leading, endPoint: .trailing)
+    static var red: Color { AppTheme.current == .studio ? Color(hex: 0xC4473F) : p.red }
+    static var meter: LinearGradient {
+        AppTheme.current == .studio
+            ? LinearGradient(colors: [Color(hex: 0x3F8F63), Color(hex: 0xBF962E), Color(hex: 0xC4473F)], startPoint: .leading, endPoint: .trailing)
+            : LinearGradient(stops: p.meter, startPoint: .leading, endPoint: .trailing)
+    }
 
     static let radius: CGFloat = 26
 
@@ -62,7 +67,7 @@ enum DS {
 /// Egyszínű ablakháttér (a korábbi csíkozás nélkül)
 struct StripedBackground: View {
     var body: some View {
-        DS.bg.ignoresSafeArea()
+        if AppTheme.current == .studio { DS.bg.ignoresSafeArea() } else { ThemeBackdrop() }
     }
 }
 
@@ -82,6 +87,8 @@ struct Tile<Content: View>: View {
                 RoundedRectangle(cornerRadius: DS.radius, style: .continuous)
                     .fill(style == .light ? DS.tileLight : DS.tileDark)
             )
+            .overlay(RoundedRectangle(cornerRadius: DS.radius, style: .continuous)
+                .strokeBorder((AppTheme.current.palette.tileBorder ?? .clear).opacity(0.8), lineWidth: 1))
             .foregroundStyle(style == .light ? DS.ink : DS.onDark)
     }
 }

@@ -47,7 +47,7 @@ struct AboutView: View {
         }
         .padding(.horizontal, 28).padding(.top, 34).padding(.bottom, 24)
         .frame(width: 400)
-        .background(LinearGradient(colors: [Color(hex: 0x262A33), Studio.window], startPoint: .top, endPoint: .bottom))
+        .background(ThemeBackdrop())
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
     }

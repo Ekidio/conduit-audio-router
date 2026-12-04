@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // fejlesztéshez: a menüsoros panel külön ablakban (képernyőképhez, teszthez)
         if ProcessInfo.processInfo.environment["SYSAU_SHOW_MENU"] != nil {
             MainActor.assumeIsolated {
-                let w = NSWindow(contentViewController: NSHostingController(rootView: MenuPanel(model: model)))
+                let w = NSWindow(contentViewController: NSHostingController(rootView: Themed { MenuPanel(model: self.model) }))
                 w.title = "Conduit Menu Preview"
                 w.makeKeyAndOrderFront(nil)
                 debugMenuWindow = w
@@ -57,7 +57,7 @@ struct SysAUApp: App {
 
     var body: some Scene {
         Window("Conduit", id: "main") {
-            MainWindow(model: delegate.model)
+            Themed { MainWindow(model: delegate.model) }
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1180, height: 600)
@@ -66,18 +66,22 @@ struct SysAUApp: App {
         .commands { AboutCommand(model: delegate.model) }
 
         Window("About Conduit", id: "about") {
-            AboutView()
+            Themed { AboutView() }
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
 
         MenuBarExtra {
-            MenuPanel(model: delegate.model)
+            Themed { MenuPanel(model: delegate.model) }
         } label: {
             MenuBarIcon(model: delegate.model)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+        }
     }
 }
 

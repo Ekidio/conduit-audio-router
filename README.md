@@ -17,6 +17,8 @@
   érnek oda – szinkronban egyszerre érkeznek; Auto Sync közben szonár a térképen; bekapcsoláskor „rack-indulás”;
   rámutatásra egy app / eszköz vonalai kiemelve
 - **Menüsoros mini kezelő:** appok kimenet-gombokkal (be/ki, ALL), némítás, görgetéssel hangerő; kimenetek be/ki
+- **Témák (Settings, ⌘, vagy a fejléc fogaskereke):** Studio, Crimson (fekete-piros), Aurora (üveges, északi fény,
+  spektrum, LED-mérő); a menüsoros panel is követi, váltáskor azonnal átvált
 - **Visszavonás:** ⌘Z / ⇧⌘Z a bekötésekre, hangerőre, némításra, kimenetekre
 - **Megbízhatóság:** ébredés és mintavételi frekvencia váltás után újraindul; ha nem megy át hang, a fejléc jelez
 
@@ -65,7 +67,8 @@ kimenetenként: (saját engine, vagy ha nincs, a fő keverék) → hangerő/bala
 - `FlowMap.swift` – útválasztási térkép (appok → eszközök, animált vonalak, húzás, nem csatlakoztatott eszközök)
 - `HostTransport.swift` – „mindig lejátszás” host transport a pluginoknak
 - `LoginItem.swift`, `AboutView.swift` – indítás bejelentkezéskor, About ablak, Presets menü
-- `MenuPanel.swift` – menüsor gyorspanel
+- `MenuPanel.swift` – menüsor gyorspanel és mini kezelő
+- `Theme.swift` – témák (színpaletták, háttér, spektrum), Settings ablak
 
 Fejlesztéshez: `SYSAU_OPEN_PLUGINS=1 build/Conduit.app/Contents/MacOS/Conduit` induláskor megnyitja a lánc
 plugin-ablakait; `SYSAU_SHOW_MENU=1` a menüsoros panelt külön ablakban is megnyitja. Diagnosztikai napló: `~/Library/Logs/SysAU.log` (és terminálból indítva stderr).
