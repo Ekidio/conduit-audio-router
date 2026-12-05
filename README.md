@@ -2,6 +2,13 @@
 
 **EKIDIO SOUND** · ingyenes macOS-app (14.5+, Apple Silicon) a rendszerhanghoz. (A forráskód belső neve továbbra is `SysAU`.)
 
+*Free macOS app that routes your Mac's sound app by app to several outputs at once, with your own Audio Unit effects
+and no virtual driver. Open source under the MIT license.*
+
+**Letöltés / Download:** [Releases](https://github.com/Ekidio/conduit-audio-router/releases/latest) ·
+[ekidio.hu/conduit](https://ekidio.hu/conduit/). Az app saját (nem Apple) tanúsítvánnyal van aláírva: első indításkor
+jobb klikk → Megnyitás, vagy Rendszerbeállítások → Adatvédelem és biztonság → „Megnyitás mégis”.
+
 - **Útválasztás térképen (ROUTING / MAP):** minden app színes vonallal kötődik a kimenetekhez; húzással
   „csak ide”, SHIFT + húzással még egy kimenet, üres helyre „mindenhol”. Menüből: All Outputs (minden ismert eszköz),
   All Live Outputs (a most bekapcsoltak), No Output, vagy tetszőleges eszközök. Semmi nem kapcsol/köt át magától.
@@ -77,3 +84,7 @@ kimenetenként: (saját engine, vagy ha nincs, a fő keverék) → hangerő/bala
 
 Fejlesztéshez: `SYSAU_OPEN_PLUGINS=1 build/Conduit.app/Contents/MacOS/Conduit` induláskor megnyitja a lánc
 plugin-ablakait; `SYSAU_SHOW_MENU=1` a menüsoros panelt külön ablakban is megnyitja. Diagnosztikai napló: `~/Library/Logs/SysAU.log` (és terminálból indítva stderr).
+
+## Licenc
+
+MIT – lásd a [LICENSE](LICENSE) fájlt. A betűtípusok saját licence (SIL OFL): `Resources/Fonts/licenses/`.
