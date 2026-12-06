@@ -453,6 +453,10 @@ private struct AppNode: View {
             Button(strip.muted ? "Unmute" : "Mute") { model.toggleMute(strip) }
             Divider()
             AppOutputMenuItems(strip: strip, model: model)
+            if model.canRemoveApp(strip) {
+                Divider()
+                Button("Remove App", role: .destructive) { model.removeApp(strip) }
+            }
         }
         .help((strip.isNoOutput ? "No output: plays on no device" : routedName.map { "Plays only on: \($0)" } ?? "Plays on all active outputs") +
               " · scroll: volume · double-click: 100% · drag onto a device (SHIFT: add another), or onto empty space (everywhere)")

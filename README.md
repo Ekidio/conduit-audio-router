@@ -12,7 +12,8 @@ jobb klikk → Megnyitás, vagy Rendszerbeállítások → Adatvédelem és bizt
 - **Útválasztás térképen (ROUTING / MAP):** minden app színes vonallal kötődik a kimenetekhez; húzással
   „csak ide”, SHIFT + húzással még egy kimenet, üres helyre „mindenhol”. Menüből: All Outputs (minden ismert eszköz),
   All Live Outputs (a most bekapcsoltak), No Output, vagy tetszőleges eszközök. Semmi nem kapcsol/köt át magától.
-- **Appok:** hangerő (görgetés a kockán), MUTE, élő szint; a hallgató appok bekötése megmarad
+- **Appok:** hangerő (görgetés a kockán), MUTE, élő szint; a hallgató appok bekötése megmarad;
+  a nem futó app jobb klikk → Remove App-pal levehető (⌘Z visszahozza a bekötését)
 - **Több kimenet egyszerre:** beépített, vezetékes és Bluetooth együtt; eszközönként késleltetés (0–1000 ms), szint és
   **saját AU effektlánc**. **AUTO SYNC:** a Mac mikrofonjával méri a késéseket; a késések kimenet-kombinációnként
   mentődnek. Eszközök átnevezhetők; a nem csatlakoztatott (emlékezetben lévő) eszközök is látszanak.

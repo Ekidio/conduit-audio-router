@@ -1003,6 +1003,26 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Levehető-e az app a listáról: csak ha most nincs hangfolyamata (nem fut)
+    func canRemoveApp(_ s: MixerStrip) -> Bool {
+        mixerApps.first { $0.key == s.key }?.processIDs.isEmpty == true
+    }
+
+    /// Nem futó app levétele a listáról: a bekötése és a némítása törlődik (ezek tartanák bent),
+    /// a hangereje megmarad. Ha az app újra hangot nyit, magától visszakerül.
+    func removeApp(_ s: MixerStrip) {
+        guard canRemoveApp(s) else { return }
+        recordUndo("Remove App")
+        s.outputs = []
+        s.muted = false
+        snapshot(s)
+        seenApps.remove(s.key)
+        activePresetName = nil
+        scheduleSave()
+        refreshProcesses()
+        dlog("App levéve a listáról: \(s.key)")
+    }
+
     /// Név és ikon egy éppen hang nélküli apphoz (a meglévő sávból vagy a telepített appból).
     private static func appInfo(_ key: String, cached: MixerStrip?) -> (String, NSImage?) {
         if let c = cached { return (c.name, c.icon) }

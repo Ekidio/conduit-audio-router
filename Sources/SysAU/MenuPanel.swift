@@ -179,6 +179,10 @@ private struct MiniAppRow: View {
             Button(strip.muted ? "Unmute" : "Mute") { model.toggleMute(strip) }
             Divider()
             AppOutputMenuItems(strip: strip, model: model)
+            if model.canRemoveApp(strip) {
+                Divider()
+                Button("Remove App", role: .destructive) { model.removeApp(strip) }
+            }
         }
         .help("\(strip.name) · volume \(Fmt.pct(Double(MixerStrip.gain(strip.fader)))) · scroll: volume")
     }
